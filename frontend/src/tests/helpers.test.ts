@@ -5,6 +5,7 @@ import { en } from "../i18n/en";
 import { fr } from "../i18n/fr";
 import { labelFor, skyKey } from "../i18n/labels";
 import { actionText } from "../i18n/plan";
+import { speakableText } from "../hooks/useSpeech";
 
 describe("errorMessage", () => {
   it("reads FastAPI string details", () => {
@@ -72,3 +73,9 @@ describe("weekly plan texts", () => {
   });
 });
 
+describe("speakableText", () => {
+  it("drops markdown and citation tags before reading aloud", () => {
+    expect(speakableText("**Mildiou** probable [DISEASE].\n- Retirez les feuilles [S3]"))
+      .toBe("Mildiou probable . Retirez les feuilles");
+  });
+});

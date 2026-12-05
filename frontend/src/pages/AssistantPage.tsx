@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { get, post } from "../api/client";
 import type { AdvisorAnswer, ChatTurn, DiseaseAnalysis, Farm, Page } from "../api/types";
 import { Markdown } from "../components/Markdown";
 import { Badge, ErrorBox, Spinner } from "../components/ui";
 import { useAsync } from "../hooks/useAsync";
+import { speakableText, useDictation, useReadAloud } from "../hooks/useSpeech";
 import { useI18n } from "../i18n";
 
 interface Message {
@@ -27,6 +28,11 @@ export function AssistantPage() {
   const [error, setError] = useState<unknown>(null);
   const [attached, setAttached] = useState<DiseaseAnalysis | null>(disease);
   const bottom = useRef<HTMLDivElement>(null);
+  // Dictated words are appended to whatever is already typed.
+  const addDictation = useCallback((text: string) => {
+    setQuestion((q) => (q.trim() ? `${q.trim()} ${text}` : text));
+  }, []);
+  const dictation = useDictation(lang, addDictation);
 
   useEffect(() => {
     if (!farmId && farms.data?.items.length) setFarmId(String(farms.data.items[0].id));
@@ -107,6 +113,17 @@ export function AssistantPage() {
             }
           }}
         />
+        {dictation.supported && (
+          <button
+            type="button"
+            className={`btn voice-btn ${dictation.listening ? "listening" : ""}`}
+            onClick={dictation.listening ? dictation.stop : dictation.start}
+            aria-pressed={dictation.listening}
+            title={dictation.listening ? t("voiceStop") : t("voiceStart")}
+          >
+            🎙️ <span className="sr-only-mobile">{dictation.listening ? t("voiceListening") : t("voiceStart")}</span>
+          </button>
+        )}
         <button className="btn btn-primary" disabled={busy || question.trim().length < 2}>{t("send")}</button>
       </form>
     </div>
@@ -114,7 +131,8 @@ export function AssistantPage() {
 }
 
 function AnswerBubble({ answer }: { answer: AdvisorAnswer }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const voice = useReadAloud(lang);
   const [open, setOpen] = useState<string | null>(null);
   const tone = { low: "warn", medium: "info", high: "good" } as const;
   const confidenceLabel = { low: t("confidenceLow"), medium: t("confidenceMedium"), high: t("confidenceHigh") };
@@ -124,6 +142,11 @@ function AnswerBubble({ answer }: { answer: AdvisorAnswer }) {
       {!answer.llm && <p className="muted small">{t("aiUnavailable")}</p>}
       <Markdown text={answer.answer} onCite={(tag) => setOpen(open === tag ? null : tag)} />
       <div className="answer-meta">
+        {voice.supported && (
+          <button className="btn btn-small btn-ghost" onClick={() => (voice.speaking ? voice.stop() : voice.speak(speakableText(answer.answer)))}>
+            {voice.speaking ? `⏹ ${t("stopReading")}` : `🔊 ${t("readAloud")}`}
+          </button>
+        )}
         <Badge tone={tone[answer.confidence]}>{t("confidence")}: {confidenceLabel[answer.confidence]}</Badge>
         {answer.data_used.map((d) => <Badge key={d}>{d}</Badge>)}
       </div>
