@@ -87,6 +87,8 @@ class RiskType(StrEnum):
     HEAVY_RAIN = "heavy_rain"
     STRONG_WIND = "strong_wind"
     LATE_BLIGHT_CONDITIONS = "late_blight_conditions"
+    PEACOCK_SPOT_CONDITIONS = "peacock_spot_conditions"
+    OLIVE_FLY_CONDITIONS = "olive_fly_conditions"
 
 
 class RiskAlert(BaseModel):
@@ -137,6 +139,22 @@ class FarmRef(BaseModel):
     longitude: float
 
 
+class SprayWindow(BaseModel):
+    """A daytime period suitable for spraying plant protection products."""
+
+    start: datetime
+    end: datetime = Field(description="End of the last suitable hour.")
+    hours: int
+    max_wind_kmh: float | None
+    max_temperature_c: float | None
+
+
+class SprayWindows(BaseModel):
+    windows: list[SprayWindow]
+    rule: str
+    basis: str
+
+
 class FarmWeatherResponse(BaseModel):
     farm: FarmRef
     location: Location
@@ -144,5 +162,6 @@ class FarmWeatherResponse(BaseModel):
     daily: list[DailyWeatherWithIndicators]
     summary: PeriodSummary
     alerts: list[RiskAlert]
+    spray_windows: SprayWindows | None = None
     source: DataSource
     disclaimer: str = DISCLAIMER
