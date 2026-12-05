@@ -180,6 +180,20 @@ notebook is generated from `train_tomato.py` (`python build_notebook.py`).
 3.0, lab photos) and PlantDoc (Singh et al., 2020, CC BY 4.0, field photos). Accuracy is
 reported separately for field photos, the realistic figure for farmers.
 
+**Current model** (`tomato-mnv3l-20261205-1839`, trained on Colab, 10 classes):
+
+| Test set | Images | Accuracy | Macro-F1 | Calibration error |
+|---|---|---|---|---|
+| PlantVillage lab photos (held out) | 1,815 | 99.2 % | 0.99 | 0.01 |
+| PlantDoc field photos (held out) | 69 | 56.5 % | 0.55 | 0.19 |
+
+The gap is expected: lab photos show one leaf on a plain background. On field photos
+the model is right a little more than half the time and is often overconfident, which
+is why every result is an estimate to confirm with a technician. The field test set is
+small (6–11 images per class) and has no spider mite or target spot images. The
+weakest field classes are leaf mold and bacterial spot (often confused with Septoria).
+More field photos from Tunisian farms are the main way to improve it.
+
 **Olive is not supported yet**: no openly licensed olive leaf dataset exists (the
 main published one, from Turkey, has no license). The API answers olive requests
 with an explanation. Adding a crop needs only a new `models/<crop>/` folder and
