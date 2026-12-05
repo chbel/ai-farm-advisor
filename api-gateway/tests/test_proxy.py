@@ -90,6 +90,8 @@ def test_readiness_reports_each_service(gateway):
             "farm-service": "healthy",
             "weather-service": "healthy",
             "irrigation-service": "healthy",
+            "disease-detection-service": "healthy",
+            "ai-advisor-service": "healthy",
         },
     }
 
@@ -103,4 +105,6 @@ def test_readiness_reports_each_service(gateway):
         "farm-service": "unavailable",
         "weather-service": "unavailable",
         "irrigation-service": "unavailable",
+        "disease-detection-service": "unavailable",
+        "ai-advisor-service": "unavailable",
     }
