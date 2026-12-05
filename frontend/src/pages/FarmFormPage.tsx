@@ -1,3 +1,4 @@
+import { MapPin } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { get, post } from "../api/client";
@@ -69,7 +70,7 @@ export function FarmFormPage() {
               <input type="number" step="any" min={-180} max={180} value={form.longitude} onChange={set("longitude")} required />
             </Field>
           </div>
-          <button type="button" className="btn btn-small btn-ghost" onClick={useLocation}>📍 {t("useMyLocation")}</button>
+          <button type="button" className="btn btn-small btn-ghost" onClick={useLocation}><MapPin size={16} aria-hidden /> {t("useMyLocation")}</button>
           <Field label={`${t("totalArea")} (${t("optional")})`}>
             <input type="number" step="any" min={0.01} value={form.total_area_ha} onChange={set("total_area_ha")} />
           </Field>

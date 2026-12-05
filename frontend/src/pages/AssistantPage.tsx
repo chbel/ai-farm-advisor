@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Bot, Camera, Mic, Send, Sparkles, Square, Volume2, X } from "lucide-react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { get, post } from "../api/client";
 import type { AdvisorAnswer, ChatTurn, DiseaseAnalysis, Farm, Page } from "../api/types";
@@ -84,7 +85,18 @@ export function AssistantPage() {
       </div>
 
       <div className="chat">
-        {messages.length === 0 && <p className="chat-intro">{t("assistantIntro")}</p>}
+        {messages.length === 0 && (
+          <div className="chat-empty">
+            <span className="chat-empty-icon"><Bot size={34} aria-hidden /></span>
+            <p className="chat-intro">{t("assistantIntro")}</p>
+            <p className="suggestions-title"><Sparkles size={16} aria-hidden /> {t("suggestionsTitle")}</p>
+            <div className="suggestions">
+              {(["suggestion1", "suggestion2", "suggestion3", "suggestion4"] as const).map((key) => (
+                <button key={key} type="button" className="chip" onClick={() => setQuestion(t(key))}>{t(key)}</button>
+              ))}
+            </div>
+          </div>
+        )}
         {messages.map((m, i) => (m.role === "user"
           ? <div key={i} className="bubble bubble-user">{m.text}</div>
           : <AnswerBubble key={i} answer={m.answer!} />))}
@@ -95,8 +107,8 @@ export function AssistantPage() {
 
       {attached && (
         <div className="attachment">
-          📷 {attached.top_prediction.name_fr} ({Math.round(attached.top_prediction.probability * 100)} %)
-          <button className="link" onClick={() => setAttached(null)}>✕</button>
+          <Camera size={16} aria-hidden /> {attached.top_prediction.name_fr} ({Math.round(attached.top_prediction.probability * 100)} %)
+          <button className="link" onClick={() => setAttached(null)} aria-label="✕"><X size={16} /></button>
         </div>
       )}
       <form className="chat-input" onSubmit={ask}>
@@ -121,10 +133,12 @@ export function AssistantPage() {
             aria-pressed={dictation.listening}
             title={dictation.listening ? t("voiceStop") : t("voiceStart")}
           >
-            🎙️ <span className="sr-only-mobile">{dictation.listening ? t("voiceListening") : t("voiceStart")}</span>
+            <Mic size={18} aria-hidden /> <span className="sr-only-mobile">{dictation.listening ? t("voiceListening") : t("voiceStart")}</span>
           </button>
         )}
-        <button className="btn btn-primary" disabled={busy || question.trim().length < 2}>{t("send")}</button>
+        <button className="btn btn-primary" disabled={busy || question.trim().length < 2}>
+          <Send size={18} aria-hidden className="flip-rtl" /> <span className="sr-only-mobile">{t("send")}</span>
+        </button>
       </form>
     </div>
   );
@@ -144,7 +158,7 @@ function AnswerBubble({ answer }: { answer: AdvisorAnswer }) {
       <div className="answer-meta">
         {voice.supported && (
           <button className="btn btn-small btn-ghost" onClick={() => (voice.speaking ? voice.stop() : voice.speak(speakableText(answer.answer)))}>
-            {voice.speaking ? `⏹ ${t("stopReading")}` : `🔊 ${t("readAloud")}`}
+            {voice.speaking ? <><Square size={14} aria-hidden /> {t("stopReading")}</> : <><Volume2 size={16} aria-hidden /> {t("readAloud")}</>}
           </button>
         )}
         <Badge tone={tone[answer.confidence]}>{t("confidence")}: {confidenceLabel[answer.confidence]}</Badge>

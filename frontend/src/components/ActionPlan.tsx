@@ -1,6 +1,10 @@
 import { useState } from "react";
+import {
+  Bug, CalendarCheck, Check, CloudRain, Droplets, Leaf, MessageCircle, RotateCcw, Snowflake, Sprout,
+  SprayCan, Thermometer, Wind, type LucideIcon,
+} from "lucide-react";
 import { Link } from "react-router-dom";
-import { get } from "../api/client";
+import { getCached } from "../api/client";
 import type { FarmPlan, PlanAction, PlanPriority } from "../api/types";
 import { useAsync } from "../hooks/useAsync";
 import { useI18n } from "../i18n";
@@ -8,6 +12,16 @@ import { actionText } from "../i18n/plan";
 import { Badge, Card, ErrorBox, Spinner } from "./ui";
 
 const DONE_KEY = "afa.plan.done";
+
+// One icon per kind of action (and per weather or disease topic).
+const TOPIC_ICONS: Record<string, LucideIcon> = {
+  frost: Snowflake, heat_stress: Thermometer, heavy_rain: CloudRain, strong_wind: Wind,
+  late_blight: Leaf, peacock_spot: Leaf, olive_fly: Bug,
+};
+const KIND_ICONS: Record<PlanAction["kind"], LucideIcon> = {
+  weather_alert: CloudRain, disease_risk: Leaf, pest_risk: Bug, spray_window: SprayCan,
+  no_spray_window: SprayCan, irrigate: Droplets, no_irrigation_needed: CloudRain, update_stage: Sprout,
+};
 const PRIORITIES: PlanPriority[] = ["urgent", "this_week", "info"];
 
 /** Action ids the farmer ticked as done, kept on this device. */
@@ -21,7 +35,7 @@ function loadDone(): Set<string> {
 
 export function ActionPlan({ farmId }: { farmId: number }) {
   const { t } = useI18n();
-  const plan = useAsync(() => get<FarmPlan>(`/advisor/farms/${farmId}/plan`), [farmId]);
+  const plan = useAsync(() => getCached<FarmPlan>(`/advisor/farms/${farmId}/plan`), [farmId]);
   const [done, setDone] = useState<Set<string>>(loadDone);
 
   function toggle(id: string) {
@@ -41,7 +55,7 @@ export function ActionPlan({ farmId }: { farmId: number }) {
   return (
     <Card
       className="plan"
-      title={<>🗓️ {t("planTitle")}</>}
+      title={<span className="title-with-icon"><CalendarCheck size={20} aria-hidden /> {t("planTitle")}</span>}
       actions={plan.data && (
         <div className="plan-summary">
           {PRIORITIES.filter((p) => plan.data!.summary[p] > 0).map((p) => (
@@ -82,10 +96,13 @@ function PlanItem({ action, farmId, done, onToggle }: {
   const { t, lang, locale } = useI18n();
   const text = actionText(action, lang, locale);
   const question = `${text.title}. ${text.detail}`;
+  const Icon = TOPIC_ICONS[action.topic ?? ""] ?? KIND_ICONS[action.kind];
 
   return (
     <li className={`plan-item ${done ? "done" : ""}`}>
-      <span className="plan-icon" aria-hidden>{text.icon}</span>
+      <span className={`plan-icon plan-icon-${action.kind}`} aria-hidden>
+        <Icon size={20} />
+      </span>
       <div className="plan-body">
         <strong>{text.title}</strong>
         <p>{text.detail}</p>
@@ -95,13 +112,13 @@ function PlanItem({ action, farmId, done, onToggle }: {
             {action.rule && <p className="small"><code>{action.rule}</code></p>}
             {action.source && <p className="small muted">{action.source}</p>}
             <Link className="btn btn-small btn-ghost" to={`/assistant?farm=${farmId}&q=${encodeURIComponent(question)}`}>
-              💬 {t("askWhy")}
+              <MessageCircle size={16} aria-hidden /> {t("askWhy")}
             </Link>
           </details>
         )}
       </div>
       <button className={`btn btn-small ${done ? "" : "btn-ghost"}`} onClick={onToggle} aria-pressed={done}>
-        {done ? `↺ ${t("undo")}` : `✓ ${t("markDone")}`}
+        {done ? <><RotateCcw size={16} aria-hidden /> {t("undo")}</> : <><Check size={16} aria-hidden /> {t("markDone")}</>}
       </button>
     </li>
   );
