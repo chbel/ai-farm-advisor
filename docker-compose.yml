@@ -160,6 +160,19 @@ services:
       ai-advisor-service:
         condition: service_healthy
 
+  frontend:
+    build:
+      context: ./frontend
+      target: runtime
+    container_name: ai-farm-frontend
+    restart: unless-stopped
+    # The web app: http://localhost:8080 (nginx serves it and proxies /api).
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   advisor_data:
