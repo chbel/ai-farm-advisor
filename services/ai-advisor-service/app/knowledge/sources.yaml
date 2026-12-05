@@ -107,7 +107,7 @@ sources:
     language: en
     crops: [tomato]
     topics: [greenhouse, irrigation, fertilization, integrated_pest_management, good_practices]
-    license: "Copyright FAO (no Creative Commons license; permission required for commercial use)"
+    license: "Copyright FAO (all rights reserved; permission needed for commercial use)"
     commercial_use: false
     license_checked: "FAO Knowledge Repository metadata: dc.rights.copyright FAO, no dc.rights.license (handle i3284e), 2026-11-21"
     fetch: pdf
@@ -121,7 +121,7 @@ sources:
     language: en
     crops: [general, olive, tomato]
     topics: [irrigation, yield_response, deficit_irrigation]
-    license: "Copyright FAO (no Creative Commons license; permission required for commercial use)"
+    license: "Copyright FAO (all rights reserved; permission needed for commercial use)"
     commercial_use: false
     license_checked: "FAO Knowledge Repository metadata: dc.rights.copyright FAO, no dc.rights.license (handle i2800e), 2026-11-21"
     fetch: pdf

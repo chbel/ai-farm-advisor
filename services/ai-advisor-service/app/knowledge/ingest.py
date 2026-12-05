@@ -74,6 +74,10 @@ def load_manifest(path: Path = MANIFEST) -> list[SourceSpec]:
             raise ValueError(f"{spec.id}: europepmc sources need a pmcid")
         if not set(spec.crops) <= ALLOWED_CROPS:
             raise ValueError(f"{spec.id}: crops must be among {sorted(ALLOWED_CROPS)}")
+        # Column sizes of knowledge_sources: fail here, not halfway through ingestion.
+        for name, limit in (("id", 80), ("license", 80), ("organization", 200), ("language", 8)):
+            if len(str(getattr(spec, name))) > limit:
+                raise ValueError(f"{spec.id}: {name} longer than {limit} characters")
         seen.add(spec.id)
         specs.append(spec)
     return specs

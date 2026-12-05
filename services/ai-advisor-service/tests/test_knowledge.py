@@ -33,6 +33,17 @@ def test_manifest_rejects_bad_entries(tmp_path):
         load_manifest(bad)
 
 
+def test_manifest_rejects_values_longer_than_columns(tmp_path):
+    bad = tmp_path / "sources.yaml"
+    bad.write_text(
+        "sources:\n  - {id: a, title: t, organization: o, year: 2020, language: en, crops: [olive],"
+        f" topics: [x], license: '{'x' * 81}', commercial_use: false, fetch: pdf, url: u}}\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="license longer than 80"):
+        load_manifest(bad)
+
+
 def test_clean_text_joins_hyphenated_words_and_spaces():
     assert clean_text("irri-\ngation  needs  water\n\n\n  ok ") == "irrigation needs water\nok"
 
