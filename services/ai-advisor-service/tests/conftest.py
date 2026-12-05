@@ -9,7 +9,7 @@ os.environ["DATA_DIR"] = tempfile.mkdtemp(prefix="advisor-data-")
 os.environ["FARM_SERVICE_URL"] = "http://farm.test:8002"
 os.environ["WEATHER_SERVICE_URL"] = "http://weather.test:8003"
 os.environ["IRRIGATION_SERVICE_URL"] = "http://irrigation.test:8004"
-for key in ("GROQ_API_KEY", "CEREBRAS_API_KEY"):
+for key in ("OPENROUTER_API_KEY", "GROQ_API_KEY", "CEREBRAS_API_KEY"):
     os.environ.pop(key, None)
 
 from datetime import datetime, timedelta, timezone  # noqa: E402

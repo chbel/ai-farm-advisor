@@ -4,7 +4,17 @@ import httpx
 import openai
 import pytest
 
-from app.llm.client import FallbackChatModel, LLMUnavailable, Provider, parse_json, strip_reasoning
+from pydantic import SecretStr
+
+from app.core import config
+from app.llm.client import (
+    FallbackChatModel,
+    LLMUnavailable,
+    Provider,
+    build_chat_model,
+    parse_json,
+    strip_reasoning,
+)
 
 
 def test_strip_reasoning_blocks():
@@ -74,3 +84,29 @@ async def test_no_provider_configured():
     assert not model.configured
     with pytest.raises(LLMUnavailable):
         await model.chat([{"role": "user", "content": "hi"}])
+
+
+def test_provider_order_openrouter_models_then_groq(monkeypatch):
+    monkeypatch.setattr(config.settings, "OPENROUTER_API_KEY", SecretStr("or-key"))
+    monkeypatch.setattr(config.settings, "OPENROUTER_MODELS", " model-a:free , model-b:free ")
+    monkeypatch.setattr(config.settings, "GROQ_API_KEY", SecretStr("groq-key"))
+    monkeypatch.setattr(config.settings, "CEREBRAS_API_KEY", None)
+
+    model = build_chat_model()
+
+    assert [(p.name, p.model) for p in model.providers] == [
+        ("openrouter", "model-a:free"), ("openrouter", "model-b:free"), ("groq", "qwen/qwen3-32b"),
+    ]
+    first = model.providers[0].client
+    assert str(first.base_url).startswith("https://openrouter.ai/api/v1")
+    assert first.default_headers["X-Title"] == "AI Farm Advisor"
+
+
+def test_no_keys_means_no_providers(monkeypatch):
+    for key in ("OPENROUTER_API_KEY", "GROQ_API_KEY", "CEREBRAS_API_KEY"):
+        monkeypatch.setattr(config.settings, key, None)
+    assert not build_chat_model().configured
+
+
+def test_blank_openrouter_key_is_unset():
+    assert config.Settings(_env_file=None, OPENROUTER_API_KEY="  ").OPENROUTER_API_KEY is None

@@ -117,13 +117,18 @@ class FallbackChatModel:
 def build_chat_model() -> FallbackChatModel:
     providers = []
     for name, key, base_url, model in (
+        *(("openrouter", settings.OPENROUTER_API_KEY, settings.OPENROUTER_BASE_URL, model)
+          for model in settings.openrouter_models),
         ("groq", settings.GROQ_API_KEY, settings.GROQ_BASE_URL, settings.GROQ_MODEL),
         ("cerebras", settings.CEREBRAS_API_KEY, settings.CEREBRAS_BASE_URL, settings.CEREBRAS_MODEL),
     ):
         if key is None:
             continue
+        # OpenRouter uses these optional headers to identify the calling app.
+        headers = {"X-Title": "AI Farm Advisor"} if name == "openrouter" else None
         client = AsyncOpenAI(api_key=key.get_secret_value(), base_url=base_url,
-                             timeout=settings.LLM_TIMEOUT_SECONDS, max_retries=1)
+                             timeout=settings.LLM_TIMEOUT_SECONDS, max_retries=1,
+                             default_headers=headers)
         providers.append(Provider(name=name, model=model, client=client))
     if not providers:
         logger.warning("No LLM API key configured: answers will contain sources and data only.")

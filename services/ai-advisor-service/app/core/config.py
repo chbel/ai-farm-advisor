@@ -21,7 +21,13 @@ class Settings(BaseSettings):
     DATABASE_URL: SecretStr | None = None  # optional full URL, overrides the parts
 
     # ---- LLM providers (OpenAI-compatible APIs serving open-weights models) ----
-    # Tried in order; the next one is used when a provider fails or hits its limit.
+    # Tried in order (OpenRouter models first, then Groq, then Cerebras); the next
+    # one is used when a provider fails or hits its limit. Only providers with a
+    # key are used.
+    OPENROUTER_API_KEY: SecretStr | None = None
+    OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
+    # Free variants of Google Gemma 4 (Apache-2.0 open weights), comma-separated.
+    OPENROUTER_MODELS: str = "google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free"
     GROQ_API_KEY: SecretStr | None = None
     GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"
     GROQ_MODEL: str = "qwen/qwen3-32b"
@@ -66,7 +72,11 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    @field_validator("GROQ_API_KEY", "CEREBRAS_API_KEY", mode="before")
+    @property
+    def openrouter_models(self) -> list[str]:
+        return [m.strip() for m in self.OPENROUTER_MODELS.split(",") if m.strip()]
+
+    @field_validator("OPENROUTER_API_KEY", "GROQ_API_KEY", "CEREBRAS_API_KEY", mode="before")
     @classmethod
     def _blank_key_means_none(cls, value):
         # Docker Compose passes unset variables as "".
