@@ -30,7 +30,11 @@ export function AssistantPage() {
   useEffect(() => {
     if (!farmId && farms.data?.items.length) setFarmId(String(farms.data.items[0].id));
   }, [farms.data, farmId]);
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: "smooth" }), [messages, busy]);
+  // Block body on purpose: recent browsers return a Promise from scrollIntoView, and
+  // React would call any returned value as a cleanup function and crash the page.
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, busy]);
 
   async function ask(e: FormEvent) {
     e.preventDefault();
