@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { get } from "../api/client";
 import type { Farm, Page } from "../api/types";
 import { Card, ErrorBox, Spinner, num } from "../components/ui";
+import { ActionPlan } from "../components/ActionPlan";
 import { WeatherPanel } from "../components/WeatherPanel";
 import { useAsync } from "../hooks/useAsync";
 import { useI18n } from "../i18n";
@@ -28,6 +29,8 @@ export function DashboardPage() {
       {farms.data && farms.data.items.length === 0 && (
         <Card><p className="empty">{t("noFarms")}</p></Card>
       )}
+
+      {selected !== null && <ActionPlan farmId={selected} />}
 
       {farms.data && farms.data.items.length > 0 && (
         <div className="grid-2">

@@ -122,6 +122,24 @@ export const fr = {
   saved: "Enregistré.",
   passwordChanged: "Mot de passe modifié.",
   role: "Rôle",
+  // weekly action plan and voice
+  planTitle: "Plan d'action de la semaine",
+  planSubtitle: "Ce qu'il faut faire sur votre exploitation, et pourquoi.",
+  priorityUrgent: "Urgent (48 h)",
+  priorityThisWeek: "Cette semaine",
+  priorityInfo: "Bon à savoir",
+  planEmpty: "Rien à signaler cette semaine.",
+  why: "Pourquoi ?",
+  markDone: "Fait",
+  undo: "Annuler",
+  planUnavailable: "Données indisponibles",
+  askWhy: "Demander à l'assistant",
+  voiceStart: "Parler",
+  voiceStop: "Arrêter",
+  voiceListening: "Je vous écoute…",
+  readAloud: "Écouter",
+  stopReading: "Arrêter la lecture",
+  planDisclaimer: "Plan calculé à partir des prévisions et de la méthode FAO-56. Vérifiez sur le terrain avant d'agir, respectez les étiquettes des produits et demandez conseil au CRDA en cas de doute.",
 };
 
 export type Dictionary = { [K in keyof typeof fr]: string };

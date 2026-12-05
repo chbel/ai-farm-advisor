@@ -203,3 +203,32 @@ export interface ChatTurn {
   role: "user" | "assistant";
   content: string;
 }
+
+export type PlanPriority = "urgent" | "this_week" | "info";
+export type PlanActionKind =
+  | "weather_alert" | "disease_risk" | "pest_risk" | "spray_window" | "no_spray_window"
+  | "irrigate" | "no_irrigation_needed" | "update_stage";
+
+export interface PlanAction {
+  id: string;
+  kind: PlanActionKind;
+  priority: PlanPriority;
+  topic: string | null;
+  date: string | null;
+  dates: string[];
+  field: string | null;
+  crop: CropType | null;
+  params: Record<string, number | string | boolean | null>;
+  rule: string | null;
+  source: string | null;
+}
+
+export interface FarmPlan {
+  farm_id: number;
+  farm_name: string;
+  generated_on: string;
+  summary: Record<PlanPriority, number>;
+  actions: PlanAction[];
+  unavailable: string[];
+  disclaimer: string;
+}

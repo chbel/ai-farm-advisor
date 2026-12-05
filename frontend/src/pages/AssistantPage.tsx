@@ -21,7 +21,8 @@ export function AssistantPage() {
   const farms = useAsync(() => get<Page<Farm>>("/farms?limit=50"), []);
   const [farmId, setFarmId] = useState<string>(params.get("farm") ?? "");
   const [messages, setMessages] = useState<Message[]>([]);
-  const [question, setQuestion] = useState("");
+  // A question can arrive prefilled, e.g. from an action of the weekly plan.
+  const [question, setQuestion] = useState(params.get("q") ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [attached, setAttached] = useState<DiseaseAnalysis | null>(disease);

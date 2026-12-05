@@ -4,6 +4,7 @@ import { aeb } from "../i18n/aeb";
 import { en } from "../i18n/en";
 import { fr } from "../i18n/fr";
 import { labelFor, skyKey } from "../i18n/labels";
+import { actionText } from "../i18n/plan";
 
 describe("errorMessage", () => {
   it("reads FastAPI string details", () => {
@@ -48,3 +49,26 @@ describe("skyKey", () => {
     expect(labelFor("sky", skyKey(1), "fr")).toBe("Plutôt dégagé");
   });
 });
+
+describe("weekly plan texts", () => {
+  const base = { id: "x", priority: "this_week" as const, topic: null, date: "2026-12-06", dates: [],
+    field: "Oliveraie Nord", crop: "olive" as const, rule: null, source: null };
+
+  it("renders irrigation in every language with the numbers", () => {
+    const action = { ...base, kind: "irrigate" as const,
+      params: { gross_m3: 978.8, litres_per_plant: 1223.4, per_irrigation_m3: 139.8, interval_days: 1 } };
+    expect(actionText(action, "fr", "fr-FR").detail).toContain("979 m³ cette semaine");
+    expect(actionText(action, "en", "en-GB").title).toBe("Irrigate: Oliveraie Nord (Olive)");
+    expect(actionText(action, "aeb", "ar-TN").title).toContain("اسقي");
+  });
+
+  it("names the disease and the spray window", () => {
+    const risk = { ...base, kind: "disease_risk" as const, topic: "peacock_spot", params: { days: 2, level: "high" } };
+    expect(actionText(risk, "fr", "fr-FR").title).toBe("Risque d'œil de paon (olivier)");
+    const spray = { ...base, kind: "spray_window" as const,
+      params: { start: "07:00", end: "11:00", max_wind_kmh: 9, other_windows: 0, needed: true } };
+    expect(actionText(spray, "en", "en-GB").title).toBe("Best time to treat");
+    expect(actionText(spray, "en", "en-GB").detail).toContain("07:00–11:00");
+  });
+});
+

@@ -210,3 +210,35 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible {
 .bars li { display: grid; grid-template-columns: 1fr 1.2fr auto; gap: 0.5rem; align-items: center; font-size: 0.9rem; }
 .bar { height: 8px; background: var(--sand); border-radius: 99px; overflow: hidden; }
 .bar span { display: block; height: 100%; background: var(--green-500); }
+
+/* Weekly action plan */
+.plan .card-header { flex-wrap: wrap; }
+.plan-summary { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.plan-group h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 1rem 0 0.4rem; }
+.plan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.plan-item {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 0.75rem; align-items: start;
+  padding: 0.75rem 0.85rem; border-radius: 10px; background: var(--sand);
+  border-inline-start: 4px solid var(--line);
+}
+.plan-urgent .plan-item { border-inline-start-color: var(--bad); background: var(--bad-bg); }
+.plan-this_week .plan-item { border-inline-start-color: var(--warn); }
+.plan-info .plan-item { border-inline-start-color: var(--info); }
+.plan-item.done { opacity: 0.55; }
+.plan-item.done strong { text-decoration: line-through; }
+.plan-icon { font-size: 1.5rem; line-height: 1; }
+.plan-body p { margin: 0.2rem 0 0; }
+.plan-body details { margin-block-start: 0.35rem; }
+.plan-body summary { cursor: pointer; color: var(--green-700); font-weight: 600; font-size: 0.88rem; }
+.plan-body code { white-space: normal; font-size: 0.8rem; }
+@media (max-width: 600px) {
+  .plan-item { grid-template-columns: auto 1fr; }
+  .plan-item > .btn { grid-column: 2; justify-self: start; }
+}
+
+/* Voice input and read-aloud */
+.voice-btn.listening { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
+.voice-status { font-size: 0.85rem; color: var(--bad); }
+
+.page > .plan { margin-block-end: 1rem; }
+@media (max-width: 600px) { .sr-only-mobile { display: none; } }

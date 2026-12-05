@@ -59,6 +59,8 @@ export const LABELS: Record<string, Labels> = {
     heavy_rain: { fr: "Fortes pluies", en: "Heavy rain", aeb: "مطر قوي" },
     strong_wind: { fr: "Vent fort", en: "Strong wind", aeb: "ريح قوية" },
     late_blight_conditions: { fr: "Risque de mildiou", en: "Late blight risk", aeb: "خطر الميلديو" },
+    peacock_spot_conditions: { fr: "Risque d'œil de paon", en: "Olive leaf spot risk", aeb: "خطر عين الطاووس" },
+    olive_fly_conditions: { fr: "Mouche de l'olive", en: "Olive fly", aeb: "ذبابة الزيتون" },
   },
   // Simplified WMO weather codes (see skyKey below).
   sky: {

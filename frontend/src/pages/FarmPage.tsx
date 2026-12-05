@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { get, post } from "../api/client";
 import type { Activity, Catalog, Crop, CropType, Farm, Field as FieldT, FieldRecommendation, Page } from "../api/types";
 import { Badge, Card, ErrorBox, Field, Spinner, Stat, num } from "../components/ui";
+import { ActionPlan } from "../components/ActionPlan";
 import { WeatherPanel } from "../components/WeatherPanel";
 import { useAsync } from "../hooks/useAsync";
 import { useI18n } from "../i18n";
@@ -54,7 +55,10 @@ export function FarmPage() {
           </Card>
           <Journal farmId={id} catalog={catalog.data} fields={fields.data ?? []} />
         </div>
-        <WeatherPanel farmId={id} />
+        <div className="stack">
+          <ActionPlan farmId={id} />
+          <WeatherPanel farmId={id} />
+        </div>
       </div>
     </div>
   );
