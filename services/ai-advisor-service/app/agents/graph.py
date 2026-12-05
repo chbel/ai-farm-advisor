@@ -21,7 +21,13 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, StateGraph
 
 from app.agents import tools
-from app.agents.prompts import COMPOSER_SYSTEM, LANGUAGE_NAMES, PLANNER_SYSTEM, format_context
+from app.agents.prompts import (
+    COMPOSER_SYSTEM,
+    DERJA_SCRIPT_RULE,
+    LANGUAGE_NAMES,
+    PLANNER_SYSTEM,
+    format_context,
+)
 from app.core.config import settings
 from app.knowledge import retriever
 from app.llm.client import LLMUnavailable, parse_json
@@ -163,13 +169,31 @@ async def disease_node(state: AdvisorState, config: RunnableConfig) -> dict:
     return {"context": {"disease": tools.disease_context(state["disease_analysis"])}}
 
 
+def disease_search_query(analysis: dict | None) -> str | None:
+    """English search query for the disease a confident photo analysis suggests."""
+    if not analysis or analysis.get("outcome") == "uncertain":
+        return None
+    top = analysis.get("top_prediction") or {}
+    if not top.get("name_en") or str(top.get("label", "")).endswith("_healthy"):
+        return None
+    parts = [analysis.get("crop") or "", top["name_en"], top.get("causal_agent") or "",
+             "symptoms, prevention and control"]
+    return " ".join(p for p in parts if p)
+
+
 async def knowledge_node(state: AdvisorState, config: RunnableConfig) -> dict:
     res = _resources(config)
     if res.get("embedder") is None:
         return {"passages": [], "errors": ["Knowledge base: search model not loaded"]}
     # Search with the planner's (English) query and the farmer's own words: matching
     # across languages is weaker than within one language, so both help.
-    queries = list(dict.fromkeys([state["search_query"], state["question"]]))
+    queries = [state["search_query"], state["question"]]
+    # A photo analysis names the suspected disease, but the question often does not
+    # ("what should I do?"), so search for that disease directly as well.
+    disease_query = disease_search_query(state.get("disease_analysis"))
+    if disease_query:
+        queries.append(disease_query)
+    queries = list(dict.fromkeys(queries))
     found: dict[tuple, retriever.Passage] = {}
     try:
         async with res["sessionmaker"]() as db:
@@ -252,7 +276,10 @@ async def compose(state: AdvisorState, config: RunnableConfig) -> dict:
 
     answer, llm_info, llm_confidence = None, None, "low"
     if res["llm"].configured:
-        system = COMPOSER_SYSTEM.format(language=LANGUAGE_NAMES.get(state["language"], "French"))
+        system = COMPOSER_SYSTEM.format(
+            language=LANGUAGE_NAMES.get(state["language"], "French"),
+            script_rule=DERJA_SCRIPT_RULE if state["language"] == "aeb" else "",
+        )
         messages = [{"role": "system", "content": system}]
         for turn in state.get("history", [])[-6:]:
             messages.append({"role": turn["role"], "content": turn["content"][:2000]})

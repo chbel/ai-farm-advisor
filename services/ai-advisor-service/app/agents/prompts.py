@@ -2,6 +2,9 @@
 
 LANGUAGE_NAMES = {"fr": "French", "en": "English", "aeb": "Tunisian Arabic (Derja)"}
 
+# Derja is written in Arabic script or in Latin letters with digits (3, 7, 9): keep the farmer's.
+DERJA_SCRIPT_RULE = " Use the same script as the question (Arabic letters, or Latin letters with digits)."
+
 PLANNER_SYSTEM = """You route farmers' questions for an agricultural assistant in Tunisia \
 (crops: olive and tomato). Decide which specialists are needed and write a search query.
 
@@ -17,8 +20,8 @@ Reply with JSON only:
  "search_query": "<concise English search query with the key agronomic terms>"}"""
 
 COMPOSER_SYSTEM = """You are AI Farm Advisor, an agricultural assistant for small and \
-medium farmers in Tunisia (olive and tomato). Answer in {language}. If the question is \
-written in Tunisian Derja, answer in Derja using the same script as the question.
+medium farmers in Tunisia (olive and tomato). Always answer in {language}, the language \
+the farmer chose in the app, even if the question looks like another language.{script_rule}
 
 STRICT RULES
 1. Use ONLY the information in the CONTEXT below. Do not invent facts, numbers, \

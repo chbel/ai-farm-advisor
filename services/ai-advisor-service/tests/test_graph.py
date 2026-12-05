@@ -6,7 +6,15 @@ import httpx
 import pytest
 
 from app.agents import graph as advisor_graph
-from app.agents.graph import build_graph, cap_confidence, clean_citations, keyword_plan, route, run_config
+from app.agents.graph import (
+    build_graph,
+    cap_confidence,
+    clean_citations,
+    disease_search_query,
+    keyword_plan,
+    route,
+    run_config,
+)
 from tests.conftest import AUTH, FakeEmbedder, FakeLLM, Upstreams, fake_sessionmaker, passage
 
 
@@ -176,3 +184,38 @@ async def test_uncertain_photo_analysis_caps_confidence(run):
     assert state["context"]["disease"]["outcome"] == "uncertain"
     assert "disease" in state["agents"]
     assert state["confidence"] == "low"
+
+
+LIKELY_BLIGHT = {"crop": "tomato", "outcome": "likely",
+                 "top_prediction": {"label": "tomato_late_blight", "name_en": "Late blight",
+                                    "causal_agent": "Phytophthora infestans", "probability": 0.94},
+                 "candidates": [], "model": {"field_test_accuracy": 0.57}}
+
+
+def test_disease_search_query_only_for_a_confident_disease():
+    assert disease_search_query(LIKELY_BLIGHT) == (
+        "tomato Late blight Phytophthora infestans symptoms, prevention and control")
+    assert disease_search_query({**LIKELY_BLIGHT, "outcome": "uncertain"}) is None
+    healthy = {**LIKELY_BLIGHT, "top_prediction": {"label": "tomato_healthy", "name_en": "Healthy"}}
+    assert disease_search_query(healthy) is None
+    assert disease_search_query(None) is None
+
+
+async def test_photo_analysis_adds_a_disease_search(run):
+    await run("Que dois-je faire ?", FakeLLM([PLAN, ANSWER]), disease_analysis=LIKELY_BLIGHT)
+
+    queries = [q for q, _ in run.search.calls]
+    assert queries[-1] == "tomato Late blight Phytophthora infestans symptoms, prevention and control"
+
+
+@pytest.mark.parametrize(("language", "name", "script_rule"), [
+    ("fr", "French", False), ("en", "English", False), ("aeb", "Tunisian Arabic (Derja)", True),
+])
+async def test_answer_language_follows_the_app_setting(run, language, name, script_rule):
+    llm = FakeLLM([PLAN, ANSWER])
+
+    await run("J ai pris cette photo, que faire ?", llm, language=language)
+
+    system = llm.calls[1][0]["content"]
+    assert f"Always answer in {name}" in system
+    assert ("same script as the question" in system) is script_rule
