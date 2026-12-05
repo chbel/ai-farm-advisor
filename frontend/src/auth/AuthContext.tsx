@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { get, post, setUnauthorizedHandler, tokenStore } from "../api/client";
+import { clearCache, get, post, setUnauthorizedHandler, tokenStore } from "../api/client";
 import type { Language, TokenResponse, User } from "../api/types";
 import { useI18n } from "../i18n";
 
@@ -21,6 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     tokenStore.clear();
+    clearCache(); // never show the previous user's data
     setUser(null);
   }, []);
 

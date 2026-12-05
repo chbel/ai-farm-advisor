@@ -44,6 +44,8 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   const token = tokenStore.get();
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
+  // Any change (new field, crop, stage...) can alter the cached weather/plan views.
+  if ((init.method ?? "GET").toUpperCase() !== "GET") cache.clear();
 
   let response: Response;
   try {
@@ -69,3 +71,22 @@ export const post = <T>(path: string, data?: unknown) =>
 export const patch = <T>(path: string, data: unknown) =>
   request<T>(path, { method: "PATCH", body: JSON.stringify(data) });
 export const del = (path: string) => request<void>(path, { method: "DELETE" });
+
+// Short-lived cache for read-only GETs that several widgets on one screen need
+// (e.g. the farm's weather and action plan): one request instead of two or three.
+const cache = new Map<string, { at: number; value: Promise<unknown> }>();
+
+export function getCached<T>(path: string, ttlMs = 60_000): Promise<T> {
+  const hit = cache.get(path);
+  if (hit && Date.now() - hit.at < ttlMs) return hit.value as Promise<T>;
+  const value = get<T>(path).catch((err) => {
+    cache.delete(path); // never keep a failure
+    throw err;
+  });
+  cache.set(path, { at: Date.now(), value });
+  return value;
+}
+
+export function clearCache() {
+  cache.clear();
+}
