@@ -3,7 +3,7 @@ import { errorMessage } from "../api/client";
 import { aeb } from "../i18n/aeb";
 import { en } from "../i18n/en";
 import { fr } from "../i18n/fr";
-import { labelFor } from "../i18n/labels";
+import { labelFor, skyKey } from "../i18n/labels";
 
 describe("errorMessage", () => {
   it("reads FastAPI string details", () => {
@@ -35,5 +35,16 @@ describe("i18n", () => {
     expect(labelFor("governorate", "sidi_bouzid", "aeb")).toBe("Sidi Bouzid");
     expect(labelFor("stage", "brand_new_stage", "fr")).toBe("brand new stage");
     expect(labelFor("stage", null, "fr")).toBe("—");
+  });
+});
+
+describe("skyKey", () => {
+  it("groups WMO weather codes into translated sky labels", () => {
+    expect(skyKey(1)).toBe("mainly_clear");
+    expect(skyKey(63)).toBe("rain");
+    expect(skyKey(81)).toBe("showers");
+    expect(skyKey(96)).toBe("thunderstorm");
+    expect(skyKey(null)).toBeNull();
+    expect(labelFor("sky", skyKey(1), "fr")).toBe("Plutôt dégagé");
   });
 });

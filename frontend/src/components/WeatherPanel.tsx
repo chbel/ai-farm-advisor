@@ -2,6 +2,7 @@ import { get } from "../api/client";
 import type { FarmWeather } from "../api/types";
 import { useAsync } from "../hooks/useAsync";
 import { useI18n } from "../i18n";
+import { skyKey } from "../i18n/labels";
 import { Badge, Card, ErrorBox, Spinner, Stat, num } from "./ui";
 
 export function WeatherPanel({ farmId }: { farmId: number }) {
@@ -13,13 +14,18 @@ export function WeatherPanel({ farmId }: { farmId: number }) {
   if (loading) return <Card title={t("weatherNow")}><Spinner /></Card>;
   if (error || !data) return <Card title={t("weatherNow")}><ErrorBox error={error} onRetry={reload} /></Card>;
 
+  // Translated sky label from the weather code; the service's English text is a fallback.
+  const sky = (code: number | null, text: string | null) => {
+    const key = skyKey(code);
+    return key ? label("sky", key) : (text ?? "");
+  };
   const day = (iso: string) =>
     new Date(iso + "T12:00:00").toLocaleDateString(locale, { weekday: "short", day: "numeric" });
 
   return (
     <Card title={t("weatherNow")} className="weather">
       <div className="stats">
-        <Stat label={data.current.weather_description ?? ""} value={num(data.current.temperature_c, 1, locale)} unit="°C" />
+        <Stat label={sky(data.current.weather_code, data.current.weather_description)} value={num(data.current.temperature_c, 1, locale)} unit="°C" />
         <Stat label={t("humidity")} value={num(data.current.relative_humidity_pct, 0, locale)} unit="%" />
         <Stat label={t("wind")} value={num(data.current.wind_speed_kmh, 0, locale)} unit="km/h" />
         <Stat label={`${t("et0")} · 7 j`} value={num(data.summary.total_et0_mm, 1, locale)} unit="mm" />
@@ -32,7 +38,7 @@ export function WeatherPanel({ farmId }: { farmId: number }) {
         {data.daily.map((d) => (
           <div className="forecast-day" key={d.date} role="row">
             <strong>{day(d.date)}</strong>
-            <span title={d.weather_description ?? ""}>
+            <span title={sky(d.weather_code, d.weather_description)}>
               {num(d.temperature_min_c, 0, locale)}° / {num(d.temperature_max_c, 0, locale)}°
             </span>
             <span className="muted">💧 {num(d.precipitation_mm, 1, locale)} mm</span>

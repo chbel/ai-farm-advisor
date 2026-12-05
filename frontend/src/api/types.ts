@@ -110,6 +110,7 @@ export interface FarmWeather {
     temperature_c: number | null;
     relative_humidity_pct: number | null;
     wind_speed_kmh: number | null;
+    weather_code: number | null;
     weather_description: string | null;
   };
   daily: DailyWeather[];
