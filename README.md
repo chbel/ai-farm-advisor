@@ -200,10 +200,14 @@ always apply); a composer writes the answer from that context only. Citation tag
 backed by the context are removed, and confidence is capped by the evidence (no cited
 source: at most medium; uncertain photo: low).
 
-**Models (all open)**: answers by **Qwen3** (Apache-2.0) through the free tiers of
-**Groq**, with **Cerebras** as automatic fallback (OpenAI-compatible APIs; set
-`GROQ_API_KEY` / `CEREBRAS_API_KEY` in the root `.env`). Without keys the advisor still
-returns the cited evidence and farm data. Search uses **multilingual-e5-small** (MIT) on
+**Models (all open)**: answers by **Google Gemma 4** (Apache-2.0 open weights) through
+**OpenRouter**'s free models (`google/gemma-4-31b-it:free`, then
+`google/gemma-4-26b-a4b-it:free`). Put the key in the root `.env` as
+`OPENROUTER_API_KEY=...` and run `docker compose up -d ai-advisor-service`. Optional
+fallbacks: Groq / Cerebras (Qwen3, Apache-2.0) via `GROQ_API_KEY` / `CEREBRAS_API_KEY`.
+OpenRouter's free models are rate-limited (about 50 requests per day on a free account;
+each question uses up to two requests). Without any key the advisor still returns the
+cited evidence and farm data. Search uses **multilingual-e5-small** (MIT) on
 CPU with ONNX Runtime; chunking uses LlamaIndex; vectors live in pgvector (HNSW index).
 
 **Knowledge base**: curated in `services/ai-advisor-service/app/knowledge/sources.yaml`.
