@@ -123,7 +123,13 @@ is needed.
 Indicators: FAO-56 Penman-Monteith ET0 (computed by Open-Meteo), growing degree days
 (`max(0, (Tmax + Tmin) / 2 - Tbase)`), and water balance (precipitation - ET0).
 Alerts: frost, heat stress, heavy rain and strong wind (configurable screening
-thresholds), and tomato late blight conditions (Smith Period, Smith 1956). Each alert
+thresholds), tomato late blight conditions (Smith Period, Smith 1956), olive leaf
+spot (peacock spot) conditions (wet hours at 3-25 °C, high risk at 16-21 °C, from the
+olive leaf spot review in the knowledge base) and olive fly conditions (days with a
+mean temperature of 22-29 °C, from the olive fly ecology review). The farm endpoint
+also returns **spray windows** for the next 3 days: daytime hours with wind <= 15 km/h,
+5-28 °C and no rain in the following 6 h (FAO PPP 217 advises against spraying in
+strong wind; the numbers are configurable defaults). Each alert
 states its rule and basis; alerts are indicative, not diagnoses. Responses are cached
 in memory (forecast 30 min, history 6 h) per ~1 km cell.
 
@@ -236,6 +242,25 @@ docker compose exec ai-advisor-service python -m app.knowledge.ingest
 Sources marked `commercial_use: false` (FAO works under CC BY-NC-SA or plain FAO
 copyright) are fine for development; set `KNOWLEDGE_COMMERCIAL_ONLY=true` in production
 until FAO grants a license (FAO licence request form / copyright@fao.org).
+
+## Weekly action plan
+
+`GET /api/v1/advisor/farms/{farm_id}/plan` turns the other services' data into a short,
+prioritised list of what to do this week: **urgent** (high risk within 48 h),
+**this week**, and **good to know**. It covers weather alerts for the farm's crops,
+disease and pest risk periods (olive fly only while olives have fruit), the next spray
+window when a treatment may be needed (or a warning when there is none), the FAO-56
+irrigation volume of each field, and reminders when a crop's growth stage is missing
+or older than 30 days. Each action returns structured values (dates, m³, litres per
+plant, hours) plus the rule and source behind it; the app writes the sentences in
+French, English or Derja. The plan is rule-based (no LLM call), so it is free, fast
+and reproducible, and it still works when a service is down, listing what is missing.
+
+In the app the plan sits on the dashboard and on each farm page. Farmers can tick an
+action as done, open "Why?" to see the rule and source, or ask the assistant about it.
+The assistant also accepts **voice questions** and can **read answers aloud** (browser
+Web Speech API, French, English and Tunisian Arabic; nothing is installed and no audio
+goes to our servers).
 
 ## Tests
 

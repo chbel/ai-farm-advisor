@@ -17,14 +17,16 @@ OpenRouter) from the knowledge base.
 | `06-new-crop-filled.png` | New crop: olive (Chemlali), planting date, growth stage, number of trees |
 | `07-farm-detail-irrigation.png` | Farm page: fields, crops, irrigation recommendations, live weather, farm journal |
 | `08-irrigation-recommendation.png` | FAO-56 irrigation result (net need, volume, litres per tree, Kc) |
-| `09-dashboard-weather.png` | Dashboard with the 7-day forecast, ET0 and water balance |
+| `09-dashboard-weather.png` | Dashboard: weekly action plan, 7-day forecast, ET0 and water balance |
 | `10-photo-diagnosis.png` | Leaf photo analysis: late blight estimate with probabilities and model accuracy |
-| `11-ai-assistant-answer.png` | AI assistant answer about the photo, citing FAO sources |
+| `11-ai-assistant-answer.png` | AI assistant answer about the photo, citing FAO sources, with voice input and read-aloud |
 | `12-profile.png` | User profile and settings |
 | `13-mobile-dashboard.png` | Mobile: dashboard |
 | `14-mobile-photo.png` | Mobile: photo diagnosis (opens the camera) |
 | `15-mobile-farm.png` | Mobile: farm page |
 | `16-mobile-derja-rtl.png` | Mobile: Tunisian Derja interface, right to left |
+| `17-weekly-action-plan.png` | Weekly action plan: irrigation volumes per field, spray window, "Why?" with rule and FAO source |
+| `18-mobile-action-plan.png` | Mobile: weekly action plan |
 
 The leaf photo comes from the PlantDoc dataset (Singh et al., 2020, CC BY 4.0).
 Weather data by Open-Meteo.com (CC BY 4.0).
