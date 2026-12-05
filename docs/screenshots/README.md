@@ -27,6 +27,7 @@ OpenRouter) from the knowledge base.
 | `16-mobile-derja-rtl.png` | Mobile: Tunisian Derja interface, right to left |
 | `17-weekly-action-plan.png` | Weekly action plan: irrigation volumes per field, spray window, "Why?" with rule and FAO source |
 | `18-mobile-action-plan.png` | Mobile: weekly action plan |
+| `19-assistant-suggestions.png` | AI assistant: example questions and an attached photo result |
 
 The leaf photo comes from the PlantDoc dataset (Singh et al., 2020, CC BY 4.0).
 Weather data by Open-Meteo.com (CC BY 4.0).
