@@ -26,16 +26,23 @@ class Settings(BaseSettings):
     # key are used.
     OPENROUTER_API_KEY: SecretStr | None = None
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
-    # Free variants of Google Gemma 4 (Apache-2.0 open weights), comma-separated.
-    OPENROUTER_MODELS: str = "google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free"
+    # Free open-weights models, tried in order (comma-separated): NVIDIA Nemotron
+    # (NVIDIA open model licenses) and Google Gemma 4 (Apache-2.0). Shared free
+    # models are often rate-limited upstream, hence several fallbacks; the most
+    # reliable one in testing (2026-12-05) comes first.
+    OPENROUTER_MODELS: str = (
+        "nvidia/nemotron-3.5-super-vl:free,google/gemma-4-31b-it:free,nvidia/nemotron-3-ultra-550b-a55b:free,google/gemma-4-26b-a4b-it:free"
+    )
     GROQ_API_KEY: SecretStr | None = None
     GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"
     GROQ_MODEL: str = "qwen/qwen3-32b"
     CEREBRAS_API_KEY: SecretStr | None = None
     CEREBRAS_BASE_URL: str = "https://api.cerebras.ai/v1"
     CEREBRAS_MODEL: str = "qwen-3-32b"
-    LLM_TIMEOUT_SECONDS: float = 60.0
-    LLM_MAX_OUTPUT_TOKENS: int = 1500
+    LLM_TIMEOUT_SECONDS: float = 120.0
+    # Free open models often reason before answering; the budget covers both.
+    LLM_MAX_OUTPUT_TOKENS: int = 3000
+    LLM_PLANNER_MAX_TOKENS: int = 1200
     LLM_TEMPERATURE: float = 0.2
 
     # ---- Knowledge base ----

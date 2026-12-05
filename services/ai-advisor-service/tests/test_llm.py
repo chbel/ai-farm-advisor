@@ -48,7 +48,8 @@ class _Completions:
         if isinstance(self.outcome, Exception):
             raise self.outcome
         message = type("M", (), {"content": self.outcome})
-        return type("R", (), {"choices": [type("C", (), {"message": message})]})
+        choice = type("C", (), {"message": message, "finish_reason": "stop" if self.outcome else "length"})
+        return type("R", (), {"choices": [choice]})
 
 
 def provider(name: str, outcome) -> Provider:
@@ -110,3 +111,14 @@ def test_no_keys_means_no_providers(monkeypatch):
 
 def test_blank_openrouter_key_is_unset():
     assert config.Settings(_env_file=None, OPENROUTER_API_KEY="  ").OPENROUTER_API_KEY is None
+
+
+async def test_empty_reply_falls_through_to_next_model():
+    reasoning_only, good = provider("openrouter", "<think>long reasoning</think>"), provider("groq", "Bonjour")
+    reply = await FallbackChatModel([reasoning_only, good]).chat([{"role": "user", "content": "hi"}])
+    assert (reply.provider, reply.content) == ("groq", "Bonjour")
+
+
+async def test_all_empty_replies_raise_unavailable():
+    with pytest.raises(LLMUnavailable, match="empty reply"):
+        await FallbackChatModel([provider("openrouter", "")]).chat([{"role": "user", "content": "hi"}])

@@ -107,8 +107,13 @@ class FallbackChatModel:
                 if exc.status_code == 429 or exc.status_code >= 500:
                     provider.unavailable_until = now + COOLDOWN_SECONDS
                 continue
-            content = response.choices[0].message.content or ""
-            return LLMReply(content=strip_reasoning(content), provider=provider.name, model=provider.model)
+            choice = response.choices[0]
+            content = strip_reasoning(choice.message.content or "")
+            if not content:
+                # e.g. the whole token budget went into reasoning (finish_reason "length").
+                errors.append(f"{provider.name}/{provider.model}: empty reply ({choice.finish_reason})")
+                continue
+            return LLMReply(content=content, provider=provider.name, model=provider.model)
 
         logger.warning("All LLM providers failed: %s", "; ".join(errors) or "none configured")
         raise LLMUnavailable("; ".join(errors) or "No LLM provider configured")

@@ -200,9 +200,11 @@ always apply); a composer writes the answer from that context only. Citation tag
 backed by the context are removed, and confidence is capped by the evidence (no cited
 source: at most medium; uncertain photo: low).
 
-**Models (all open)**: answers by **Google Gemma 4** (Apache-2.0 open weights) through
-**OpenRouter**'s free models (`google/gemma-4-31b-it:free`, then
-`google/gemma-4-26b-a4b-it:free`). Put the key in the root `.env` as
+**Models (all open weights)**: answers through **OpenRouter**'s free models, tried in
+order: NVIDIA **Nemotron 3.5 Super** (OpenMDW-1.1), Google **Gemma 4 31B** (Apache-2.0),
+NVIDIA **Nemotron 3 Ultra**, Gemma 4 26B. Shared free models are often rate-limited
+upstream; a model that answers 429 is skipped for a minute and the next one is used
+(`OPENROUTER_MODELS` changes the list). Put the key in the root `.env` as
 `OPENROUTER_API_KEY=...` and run `docker compose up -d ai-advisor-service`. Optional
 fallbacks: Groq / Cerebras (Qwen3, Apache-2.0) via `GROQ_API_KEY` / `CEREBRAS_API_KEY`.
 OpenRouter's free models are rate-limited (about 50 requests per day on a free account;

@@ -117,7 +117,7 @@ services:
       WEATHER_SERVICE_URL: http://weather-service:8003
       IRRIGATION_SERVICE_URL: http://irrigation-service:8004
       # Free keys for open-weights models (optional: without them answers show
-      # cited evidence only). OpenRouter first (free Gemma 4 models), then the
+      # cited evidence only). OpenRouter first (free Nemotron / Gemma 4 models), then the
       # optional Groq and Cerebras keys as fallbacks.
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}

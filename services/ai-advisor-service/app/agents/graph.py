@@ -98,7 +98,7 @@ async def plan(state: AdvisorState, config: RunnableConfig) -> dict:
             reply = await res["llm"].chat(
                 [{"role": "system", "content": PLANNER_SYSTEM},
                  {"role": "user", "content": state["question"]}],
-                json_mode=True, max_tokens=300,
+                json_mode=True, max_tokens=settings.LLM_PLANNER_MAX_TOKENS,
             )
             planned, planner = parse_json(reply.content), "llm"
         except (LLMUnavailable, ValueError) as exc:

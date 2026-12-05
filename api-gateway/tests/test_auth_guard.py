@@ -217,4 +217,4 @@ def test_advisor_routes_are_protected_and_use_longer_timeout(gateway):
                            headers={"Authorization": f"Bearer {make_token()}"})
     assert response.status_code == 200
     assert seen["url"] == "http://advisor.test:8006/advisor/ask"
-    assert seen["timeout"]["read"] == 90.0
+    assert seen["timeout"]["read"] == 180.0
