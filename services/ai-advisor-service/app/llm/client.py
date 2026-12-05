@@ -113,6 +113,15 @@ class FallbackChatModel:
                 # e.g. the whole token budget went into reasoning (finish_reason "length").
                 errors.append(f"{provider.name}/{provider.model}: empty reply ({choice.finish_reason})")
                 continue
+            if json_mode:
+                # A reply cut off by the token limit, or prose instead of JSON, is useless
+                # to the caller: try the next model rather than give up on AI text.
+                try:
+                    parse_json(content)
+                except ValueError:
+                    errors.append(f"{provider.name}/{provider.model}: unreadable JSON "
+                                  f"({choice.finish_reason})")
+                    continue
             return LLMReply(content=content, provider=provider.name, model=provider.model)
 
         logger.warning("All LLM providers failed: %s", "; ".join(errors) or "none configured")

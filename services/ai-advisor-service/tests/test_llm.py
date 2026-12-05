@@ -122,3 +122,23 @@ async def test_empty_reply_falls_through_to_next_model():
 async def test_all_empty_replies_raise_unavailable():
     with pytest.raises(LLMUnavailable, match="empty reply"):
         await FallbackChatModel([provider("openrouter", "")]).chat([{"role": "user", "content": "hi"}])
+
+
+async def test_truncated_json_falls_through_to_next_model():
+    cut_off = provider("openrouter", '{"answer": "Le mildiou se propage vite et il faut')
+    good = provider("groq", '{"answer": "Retirez les feuilles atteintes.", "confidence": "medium"}')
+    reply = await FallbackChatModel([cut_off, good]).chat([{"role": "user", "content": "hi"}],
+                                                          json_mode=True)
+    assert reply.provider == "groq"
+
+
+async def test_unreadable_json_everywhere_raises_unavailable():
+    with pytest.raises(LLMUnavailable, match="unreadable JSON"):
+        await FallbackChatModel([provider("openrouter", "Sure! Here is my answer.")]).chat(
+            [{"role": "user", "content": "hi"}], json_mode=True)
+
+
+async def test_plain_text_is_accepted_without_json_mode():
+    reply = await FallbackChatModel([provider("openrouter", "Bonjour")]).chat(
+        [{"role": "user", "content": "hi"}])
+    assert reply.content == "Bonjour"
