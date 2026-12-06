@@ -63,10 +63,14 @@ Ports: gateway 8000, identity 8001, farm 8002, weather 8003, irrigation 8004, di
 |---|---|---|
 | POST | `/api/v1/auth/register` | Public. Always creates a `farmer` account |
 | POST | `/api/v1/auth/login` | Public. Returns a bearer access token (30 min) |
-| GET / PATCH | `/api/v1/users/me` | Authenticated. Read / update name and language |
+| GET / PATCH | `/api/v1/users/me` | Authenticated. Read / update name, language and `preferences` |
 | POST | `/api/v1/users/me/password` | Authenticated. Change password |
 | GET | `/api/v1/users` | Admin. Paginated list (`limit`, `offset`) |
 | PATCH | `/api/v1/users/{id}` | Admin. Change `role` or `is_active` |
+
+`preferences` holds the app settings saved with the account (so they follow the user on
+every device): `save_chat_history`, `show_history_panel`, `auto_read_aloud` and
+`default_farm_id`. A PATCH changes only the keys it sends; unknown keys are rejected.
 
 Send the token as `Authorization: Bearer <token>`. The gateway rejects missing or
 invalid tokens before forwarding; each service verifies them again. All read the same
@@ -261,6 +265,31 @@ action as done, open "Why?" to see the rule and source, or ask the assistant abo
 The assistant also accepts **voice questions** and can **read answers aloud** (browser
 Web Speech API, French, English and Tunisian Arabic; nothing is installed and no audio
 goes to our servers).
+
+## Conversation history and settings
+
+When "Save my conversations" is on (the default), `POST /api/v1/advisor/ask` with
+`"save_history": true` stores the question and the full structured answer (citations,
+confidence, limitations) in `advisor_db`. Follow-up questions send `conversation_id`,
+and the advisor uses the stored turns as context.
+
+| Method | Path (via gateway) | |
+|---|---|---|
+| GET | `/api/v1/advisor/conversations` | The user's conversations, most recent first |
+| GET | `/api/v1/advisor/conversations/{id}` | One conversation with its messages |
+| PATCH | `/api/v1/advisor/conversations/{id}` | Rename (`title`) |
+| DELETE | `/api/v1/advisor/conversations/{id}` | Delete one conversation |
+| DELETE | `/api/v1/advisor/conversations` | Delete the whole history |
+
+Every query is filtered by the user id from the verified token: another user's
+conversation answers 404, including when it is passed as `conversation_id`.
+
+In the app, the assistant shows the history in a side panel (grouped by date, with
+search, rename and delete) that can be hidden; on phones it opens as a drawer. The
+account button at the bottom of the sidebar (top right on phones) opens a menu with
+the profile, settings, history and logout. The settings page saves immediately:
+history on/off, history panel, automatic read-aloud, default farm for the assistant,
+interface language, and "delete all history".
 
 ## Tests
 

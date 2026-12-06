@@ -28,6 +28,13 @@ OpenRouter) from the knowledge base.
 | `17-weekly-action-plan.png` | Weekly action plan: irrigation volumes per field, spray window, "Why?" with rule and FAO source |
 | `18-mobile-action-plan.png` | Mobile: weekly action plan |
 | `19-assistant-suggestions.png` | AI assistant: example questions and an attached photo result |
+| `20-chat-history.png` | Conversation history panel after leaving the assistant and coming back |
+| `21-chat-history-reopened.png` | An earlier conversation reopened with its full answer and sources |
+| `22-chat-history-hidden.png` | History panel hidden (one click to show it again) |
+| `23-user-menu.png` | Account menu: profile, settings, history, logout |
+| `24-settings.png` | Settings saved on the account: history, read-aloud, default farm, language, privacy |
+| `25-mobile-chat-history.png` | Mobile: history as a drawer |
+| `26-mobile-user-menu.png` | Mobile: account menu |
 
 The leaf photo comes from the PlantDoc dataset (Singh et al., 2020, CC BY 4.0).
 Weather data by Open-Meteo.com (CC BY 4.0).
