@@ -9,6 +9,7 @@ from app.schemas.user import (
     AdminUserUpdate,
     PasswordChange,
     UserList,
+    UserPreferences,
     UserResponse,
     UserUpdate,
 )
@@ -31,11 +32,20 @@ async def read_my_profile(user: CurrentUser) -> User:
 
 @router.patch("/me", response_model=UserResponse, responses=_AUTH_RESPONSES)
 async def update_my_profile(changes: UserUpdate, user: CurrentUser, db: DbSession) -> User:
-    """Update the authenticated user's name and/or preferred language."""
+    """Update the authenticated user's name, preferred language and/or settings.
+
+    Settings are merged: only the keys that are sent change. Sending
+    `"default_farm_id": null` removes the default farm.
+    """
 
     # mode="json" turns enums into their plain string values for the database.
-    for field, value in changes.model_dump(mode="json", exclude_none=True).items():
+    for field, value in changes.model_dump(mode="json", exclude_none=True, exclude={"preferences"}).items():
         setattr(user, field, value)
+    if changes.preferences is not None:
+        sent = changes.preferences.model_dump(exclude_unset=True)
+        current = UserPreferences.model_validate(user.preferences or {}).model_dump()
+        # Assign a new dict so SQLAlchemy sees the JSONB change.
+        user.preferences = {**current, **sent}
     await db.commit()
     await db.refresh(user)
     return user

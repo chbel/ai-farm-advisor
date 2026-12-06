@@ -2,6 +2,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from sqlalchemy import Boolean, CheckConstraint, DateTime, String, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -82,6 +83,14 @@ class User(Base):
         nullable=False,
         default=Language.FRENCH.value,
         server_default=Language.FRENCH.value,
+    )
+
+    # App settings chosen by the user (validated by schemas.user.UserPreferences).
+    preferences: Mapped[dict] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default="{}",
     )
 
     # Inactive accounts cannot authenticate.
