@@ -9,8 +9,29 @@ export interface User {
   full_name: string;
   role: "farmer" | "technician" | "consultant" | "admin";
   preferred_language: Language;
+  preferences: Preferences;
   is_active: boolean;
   created_at: string;
+}
+
+/** Settings stored with the account (Identity Service). */
+export interface Preferences {
+  save_chat_history: boolean;
+  show_history_panel: boolean;
+  auto_read_aloud: boolean;
+  default_farm_id: number | null;
+}
+
+export interface ConversationSummary {
+  id: number;
+  title: string;
+  farm_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ConversationDetail extends ConversationSummary {
+  messages: { id: number; role: "user" | "assistant"; content: string; answer: AdvisorAnswer | null; created_at: string }[];
 }
 
 export interface TokenResponse {
@@ -197,6 +218,7 @@ export interface AdvisorAnswer {
   llm: { provider: string; model: string } | null;
   limitations: string[];
   disclaimer: string;
+  conversation_id?: number | null;
 }
 
 export interface ChatTurn {

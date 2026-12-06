@@ -1,8 +1,8 @@
-import { Camera, LayoutDashboard, LogOut, MessageCircle, User as UserIcon, type LucideIcon } from "lucide-react";
+import { Camera, LayoutDashboard, MessageCircle, Settings, type LucideIcon } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
-import { useAuth } from "../auth/AuthContext";
 import { LANGUAGES, useI18n } from "../i18n";
 import type { Language } from "../api/types";
+import { UserMenu } from "./UserMenu";
 
 export function LanguageSelect({ className = "" }: { className?: string }) {
   const { lang, setLang, t } = useI18n();
@@ -22,11 +22,11 @@ export function LanguageSelect({ className = "" }: { className?: string }) {
   );
 }
 
-const NAV: { to: string; key: "navDashboard" | "navAssistant" | "navDisease" | "navProfile"; icon: LucideIcon }[] = [
+const NAV: { to: string; key: "navDashboard" | "navAssistant" | "navDisease" | "navSettings"; icon: LucideIcon }[] = [
   { to: "/", key: "navDashboard", icon: LayoutDashboard },
   { to: "/assistant", key: "navAssistant", icon: MessageCircle },
   { to: "/disease", key: "navDisease", icon: Camera },
-  { to: "/profile", key: "navProfile", icon: UserIcon },
+  { to: "/settings", key: "navSettings", icon: Settings },
 ];
 
 export function Brand() {
@@ -39,13 +39,8 @@ export function Brand() {
   );
 }
 
-function initials(name: string | undefined): string {
-  return (name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
-}
-
 export function Layout() {
   const { t } = useI18n();
-  const { user, logout } = useAuth();
   return (
     <div className="app">
       {/* Desktop: fixed sidebar. Phones: compact top bar + bottom navigation. */}
@@ -61,13 +56,7 @@ export function Layout() {
         </nav>
         <div className="sidebar-footer">
           <LanguageSelect className="on-dark" />
-          <div className="user-chip">
-            <span className="avatar" aria-hidden>{initials(user?.full_name)}</span>
-            <span className="user-chip-name">{user?.full_name}</span>
-            <button className="icon-btn" onClick={logout} title={t("logout")} aria-label={t("logout")}>
-              <LogOut size={18} />
-            </button>
-          </div>
+          <UserMenu placement="up" />
         </div>
       </aside>
 
@@ -75,9 +64,7 @@ export function Layout() {
         <Brand />
         <div className="topbar-right">
           <LanguageSelect className="on-dark" />
-          <button className="icon-btn" onClick={logout} title={t("logout")} aria-label={t("logout")}>
-            <LogOut size={18} />
-          </button>
+          <UserMenu placement="down" compact />
         </div>
       </header>
 

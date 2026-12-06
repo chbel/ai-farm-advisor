@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { clearCache, get, post, setUnauthorizedHandler, tokenStore } from "../api/client";
-import type { Language, TokenResponse, User } from "../api/types";
+import { clearCache, get, patch, post, setUnauthorizedHandler, tokenStore } from "../api/client";
+import type { Language, Preferences, TokenResponse, User } from "../api/types";
 import { useI18n } from "../i18n";
 
 interface Auth {
@@ -9,6 +9,8 @@ interface Auth {
   login: (email: string, password: string) => Promise<void>;
   register: (fullName: string, email: string, password: string, language: Language) => Promise<void>;
   logout: () => void;
+  /** Save some settings on the account; the returned user replaces the current one. */
+  updatePreferences: (changes: Partial<Preferences>) => Promise<void>;
   refresh: () => Promise<void>;
 }
 
@@ -65,8 +67,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [login],
   );
 
-  const value = useMemo(() => ({ user, ready, login, register, logout, refresh }), [
-    user, ready, login, register, logout, refresh,
+  const updatePreferences = useCallback(async (changes: Partial<Preferences>) => {
+    setUser(await patch<User>("/users/me", { preferences: changes }));
+  }, []);
+
+  const value = useMemo(() => ({ user, ready, login, register, logout, refresh, updatePreferences }), [
+    user, ready, login, register, logout, refresh, updatePreferences,
   ]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

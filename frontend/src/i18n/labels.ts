@@ -4,6 +4,12 @@ import type { Language } from "../api/types";
 type Labels = Record<string, Partial<Record<Language, string>>>;
 
 export const LABELS: Record<string, Labels> = {
+  role: {
+    farmer: { fr: "Agriculteur", en: "Farmer", aeb: "فلاح" },
+    technician: { fr: "Technicien", en: "Technician", aeb: "تقني" },
+    consultant: { fr: "Conseiller", en: "Consultant", aeb: "مستشار" },
+    admin: { fr: "Administrateur", en: "Administrator", aeb: "مسؤول" },
+  },
   crop: {
     olive: { fr: "Olivier", en: "Olive", aeb: "زيتون" },
     tomato: { fr: "Tomate", en: "Tomato", aeb: "طماطم" },
