@@ -12,6 +12,7 @@ from sqlalchemy import func, select, text
 
 from app.agents.graph import build_graph
 from app.api.advisor import router as advisor_router
+from app.api.conversations import router as conversations_router
 from app.api.plan import router as plan_router
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal, engine
@@ -69,6 +70,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 
 
 app.include_router(advisor_router)
+app.include_router(conversations_router)
 app.include_router(plan_router)
 
 

@@ -3,13 +3,14 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel, Field, field_validator, model_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.agents.graph import run_config
+from app.api.conversations import get_owned, history_turns, make_title
 from app.core.config import settings
 from app.core.security import CurrentPrincipal
 from app.knowledge import retriever
-from app.models import KnowledgeSource
+from app.models import Conversation, ConversationMessage, KnowledgeSource
 
 router = APIRouter(prefix="/advisor", tags=["AI Advisor"])
 
@@ -36,6 +37,10 @@ class AskRequest(BaseModel):
         default=None, description="Result of POST /api/v1/disease/analyze, to discuss a photo."
     )
     history: list[Turn] = Field(default_factory=list, max_length=10)
+    conversation_id: int | None = Field(
+        default=None, gt=0, description="Continue a saved conversation (its last turns are used as context).")
+    save_history: bool = Field(
+        default=False, description="Store the question and answer in the user's conversation history.")
 
     @field_validator("question")
     @classmethod
@@ -77,6 +82,7 @@ class AskResponse(BaseModel):
     llm: dict | None = Field(description="Provider and open-weights model that wrote the answer.")
     limitations: list[str]
     disclaimer: str = DISCLAIMER
+    conversation_id: int | None = Field(default=None, description="Saved conversation, when history is on.")
 
 
 def _citation(number: int, p: retriever.Passage) -> Citation:
@@ -88,17 +94,28 @@ def _citation(number: int, p: retriever.Passage) -> Citation:
 
 
 @router.post("/ask", response_model=AskResponse, responses={401: {"description": "Missing or invalid token."}})
-async def ask(data: AskRequest, request: Request, _: CurrentPrincipal) -> AskResponse:
+async def ask(data: AskRequest, request: Request, principal: CurrentPrincipal) -> AskResponse:
     """Answer a farmer's question using farm data, weather, irrigation, a photo
-    analysis and the knowledge base, with citations."""
+    analysis and the knowledge base, with citations.
+
+    With `save_history`, the exchange is stored in the user's conversation history
+    (a new conversation, or `conversation_id`). A saved conversation's last turns
+    are used as context when the client sends no `history`.
+    """
 
     app_state = request.app.state
+    history = [t.model_dump() for t in data.history]
+    if data.conversation_id is not None:
+        async with app_state.sessionmaker() as db:
+            conversation = await get_owned(db, data.conversation_id, principal.user_id)  # 404 if not the owner
+            if not history:
+                history = await history_turns(db, conversation)
     state = await app_state.graph.ainvoke(
         {
             "question": data.question, "language": data.language, "crop": data.crop,
             "farm_id": data.farm_id, "field_id": data.field_id,
             "disease_analysis": data.disease_analysis,
-            "history": [t.model_dump() for t in data.history],
+            "history": history,
         },
         config=run_config(
             http=app_state.http_client, auth=request.headers["authorization"],
@@ -107,7 +124,7 @@ async def ask(data: AskRequest, request: Request, _: CurrentPrincipal) -> AskRes
     )
     passages = state.get("passages", [])
     cited = state.get("cited", [])
-    return AskResponse(
+    response = AskResponse(
         answer=state["answer"],
         language=data.language,
         confidence=state["confidence"],
@@ -118,6 +135,30 @@ async def ask(data: AskRequest, request: Request, _: CurrentPrincipal) -> AskRes
         llm=state.get("llm"),
         limitations=state.get("limitations", []),
     )
+    if data.save_history:
+        response.conversation_id = await _save_exchange(request, principal.user_id, data, response)
+    return response
+
+
+async def _save_exchange(request: Request, user_id: int, data: AskRequest, response: AskResponse) -> int:
+    """Append the question and the structured answer to the user's history."""
+    async with request.app.state.sessionmaker() as db:
+        if data.conversation_id is not None:
+            conversation = await get_owned(db, data.conversation_id, user_id)
+            if data.farm_id is not None:
+                conversation.farm_id = data.farm_id
+        else:
+            conversation = Conversation(user_id=user_id, farm_id=data.farm_id, title=make_title(data.question))
+            db.add(conversation)
+            await db.flush()
+        db.add_all([
+            ConversationMessage(conversation_id=conversation.id, role="user", content=data.question),
+            ConversationMessage(conversation_id=conversation.id, role="assistant", content=response.answer,
+                                answer=response.model_dump(mode="json")),
+        ])
+        conversation.updated_at = func.now()  # most recent conversations first
+        await db.commit()
+        return conversation.id
 
 
 class SearchRequest(BaseModel):
