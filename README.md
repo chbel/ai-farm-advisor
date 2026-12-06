@@ -3,6 +3,117 @@
 AI-powered precision agriculture platform for Tunisian farmers (olives and tomatoes).
 Microservices architecture: FastAPI services behind an API Gateway, PostgreSQL 16 + pgvector.
 
+## Product tour
+
+AI Farm Advisor gives small and medium farmers in Tunisia one place to plan the week on
+their olive groves and tomato greenhouses: how much to irrigate, when to spray, which
+disease or pest risks are coming, and what to do about a sick leaf. It works in French,
+English and Tunisian Derja, on a phone or a computer. Every recommendation shows where it
+comes from (FAO-56 calculations, live weather, or cited agronomy documents), so farmers
+and technicians can check it before acting.
+
+The screenshots below come from the running application with example data for a farm
+near Sfax. More details are in [docs/screenshots](docs/screenshots/README.md).
+
+### Sign in
+
+<img src="docs/screenshots/01-login.png" alt="Sign in">
+
+A simple entry point that states what the app does. Accounts are protected with hashed passwords and short-lived tokens, and the interface language can be chosen before signing in.
+
+### Farm setup
+
+<img src="docs/screenshots/02-new-farm.png" alt="Farm setup">
+
+The farmer records each farm with its governorate and GPS position ("Use my location" fills it in on a phone). The position drives everything else: local weather, evapotranspiration and risk alerts are computed for that exact place.
+
+### Fields and crops
+
+<img src="docs/screenshots/03-new-crop.png" alt="Fields and crops">
+
+Each field stores its soil texture and irrigation method, and each crop its variety, planting date, growth stage and number of trees or plants. These are the inputs the FAO-56 method needs to turn weather into litres of water per tree.
+
+### Farm page and irrigation
+
+<img src="docs/screenshots/04-farm-irrigation.png" alt="Farm page and irrigation">
+
+One page per farm with its fields, crops, live weather and a farm journal (irrigation, treatments, harvests). "Calculate irrigation" applies the FAO-56 method (ET0 × crop coefficient, minus effective rain) and returns the weekly volume in m³ and litres per tree, with its assumptions stated.
+
+### Dashboard
+
+<img src="docs/screenshots/05-dashboard.png" alt="Dashboard">
+
+The daily starting point: current weather, water to apply this week, number of actions and expected rain, followed by the weekly plan and the 7-day forecast. A farmer sees what matters today in a few seconds, without reading charts.
+
+### Weekly action plan
+
+<img src="docs/screenshots/06-weekly-action-plan.png" alt="Weekly action plan" width="760">
+
+The core of the product. Weather, crop stages and irrigation needs are turned into a short, prioritised to-do list: irrigation volumes per field, the best hours to spray, and disease or pest risk periods (olive leaf spot, olive fly, tomato late blight). Each action has a "Why?" with the exact rule and its source, and can be marked as done. The plan is rule-based, so it is free, fast and gives the same answer every time.
+
+### Photo diagnosis
+
+<img src="docs/screenshots/07-photo-diagnosis.png" alt="Photo diagnosis">
+
+A farmer photographs a tomato leaf and gets the most likely disease with probabilities. The model (MobileNetV3, trained on Google Colab) reaches 99 % on lab images but about 57 % on real field photos, and the app says so: the result is presented as an estimate to confirm, never as a diagnosis.
+
+### AI assistant
+
+<img src="docs/screenshots/08-assistant-suggestions.png" alt="AI assistant">
+
+For questions the plan does not cover. Example questions help farmers who are unsure what to ask, a photo result can be attached, and questions can be typed or dictated.
+
+### Answers with sources
+
+<img src="docs/screenshots/09-assistant-answer.png" alt="Answers with sources">
+
+The assistant combines the farm's data, live weather, irrigation figures and the photo result with passages from FAO and peer-reviewed documents. Every statement is tagged with its source, the confidence and limitations are shown, and the answer can be read aloud. It runs on free, open-weights models through a hosted API, so no model runs on the user's device.
+
+### Conversation history
+
+<img src="docs/screenshots/10-chat-history.png" alt="Conversation history">
+
+Conversations are saved on the account and listed by date, so a farmer can come back to an earlier answer from any device. The panel can be searched, and conversations can be renamed or deleted; the panel itself can be hidden.
+
+### Reopened conversation
+
+<img src="docs/screenshots/11-chat-history-reopened.png" alt="Reopened conversation">
+
+A reopened conversation shows exactly what the farmer saw, including citations, and follow-up questions keep its context.
+
+### Account menu
+
+<img src="docs/screenshots/12-user-menu.png" alt="Account menu">
+
+Profile, settings, history and logout are one click away from any screen.
+
+### Settings
+
+<img src="docs/screenshots/13-settings.png" alt="Settings">
+
+Preferences are stored on the account and follow the user across devices: saving conversations, the history panel, automatic read-aloud, the default farm for the assistant and the interface language. Users can also erase their whole history; analysed photos are never stored.
+
+### Profile
+
+<img src="docs/screenshots/14-profile.png" alt="Profile">
+
+Name, language and password management.
+
+### On a phone, and in Derja
+
+Most farmers use a phone, so every screen is designed for it first: bottom navigation, large touch
+targets, the camera opens directly for diagnosis, and the history opens as a drawer. The whole
+interface is also available in Tunisian Derja, written right to left.
+
+<p>
+  <img src="docs/screenshots/15-mobile-dashboard.png" alt="Mobile dashboard" width="160">
+  <img src="docs/screenshots/16-mobile-photo.png" alt="Mobile photo diagnosis" width="160">
+  <img src="docs/screenshots/17-mobile-farm.png" alt="Mobile farm page" width="160">
+  <img src="docs/screenshots/18-mobile-chat-history.png" alt="Mobile conversation history" width="160">
+  <img src="docs/screenshots/19-mobile-user-menu.png" alt="Mobile account menu" width="160">
+  <img src="docs/screenshots/20-mobile-derja-rtl.png" alt="Tunisian Derja interface" width="160">
+</p>
+
 ## Services
 
 | Service | Port (internal) | Database | Status |
@@ -63,10 +174,14 @@ Ports: gateway 8000, identity 8001, farm 8002, weather 8003, irrigation 8004, di
 |---|---|---|
 | POST | `/api/v1/auth/register` | Public. Always creates a `farmer` account |
 | POST | `/api/v1/auth/login` | Public. Returns a bearer access token (30 min) |
-| GET / PATCH | `/api/v1/users/me` | Authenticated. Read / update name and language |
+| GET / PATCH | `/api/v1/users/me` | Authenticated. Read / update name, language and `preferences` |
 | POST | `/api/v1/users/me/password` | Authenticated. Change password |
 | GET | `/api/v1/users` | Admin. Paginated list (`limit`, `offset`) |
 | PATCH | `/api/v1/users/{id}` | Admin. Change `role` or `is_active` |
+
+`preferences` holds the app settings saved with the account (so they follow the user on
+every device): `save_chat_history`, `show_history_panel`, `auto_read_aloud` and
+`default_farm_id`. A PATCH changes only the keys it sends; unknown keys are rejected.
 
 Send the token as `Authorization: Bearer <token>`. The gateway rejects missing or
 invalid tokens before forwarding; each service verifies them again. All read the same
@@ -123,7 +238,13 @@ is needed.
 Indicators: FAO-56 Penman-Monteith ET0 (computed by Open-Meteo), growing degree days
 (`max(0, (Tmax + Tmin) / 2 - Tbase)`), and water balance (precipitation - ET0).
 Alerts: frost, heat stress, heavy rain and strong wind (configurable screening
-thresholds), and tomato late blight conditions (Smith Period, Smith 1956). Each alert
+thresholds), tomato late blight conditions (Smith Period, Smith 1956), olive leaf
+spot (peacock spot) conditions (wet hours at 3-25 °C, high risk at 16-21 °C, from the
+olive leaf spot review in the knowledge base) and olive fly conditions (days with a
+mean temperature of 22-29 °C, from the olive fly ecology review). The farm endpoint
+also returns **spray windows** for the next 3 days: daytime hours with wind <= 15 km/h,
+5-28 °C and no rain in the following 6 h (FAO PPP 217 advises against spraying in
+strong wind; the numbers are configurable defaults). Each alert
 states its rule and basis; alerts are indicative, not diagnoses. Responses are cached
 in memory (forecast 30 min, history 6 h) per ~1 km cell.
 
@@ -236,6 +357,50 @@ docker compose exec ai-advisor-service python -m app.knowledge.ingest
 Sources marked `commercial_use: false` (FAO works under CC BY-NC-SA or plain FAO
 copyright) are fine for development; set `KNOWLEDGE_COMMERCIAL_ONLY=true` in production
 until FAO grants a license (FAO licence request form / copyright@fao.org).
+
+## Weekly action plan
+
+`GET /api/v1/advisor/farms/{farm_id}/plan` turns the other services' data into a short,
+prioritised list of what to do this week: **urgent** (high risk within 48 h),
+**this week**, and **good to know**. It covers weather alerts for the farm's crops,
+disease and pest risk periods (olive fly only while olives have fruit), the next spray
+window when a treatment may be needed (or a warning when there is none), the FAO-56
+irrigation volume of each field, and reminders when a crop's growth stage is missing
+or older than 30 days. Each action returns structured values (dates, m³, litres per
+plant, hours) plus the rule and source behind it; the app writes the sentences in
+French, English or Derja. The plan is rule-based (no LLM call), so it is free, fast
+and reproducible, and it still works when a service is down, listing what is missing.
+
+In the app the plan sits on the dashboard and on each farm page. Farmers can tick an
+action as done, open "Why?" to see the rule and source, or ask the assistant about it.
+The assistant also accepts **voice questions** and can **read answers aloud** (browser
+Web Speech API, French, English and Tunisian Arabic; nothing is installed and no audio
+goes to our servers).
+
+## Conversation history and settings
+
+When "Save my conversations" is on (the default), `POST /api/v1/advisor/ask` with
+`"save_history": true` stores the question and the full structured answer (citations,
+confidence, limitations) in `advisor_db`. Follow-up questions send `conversation_id`,
+and the advisor uses the stored turns as context.
+
+| Method | Path (via gateway) | |
+|---|---|---|
+| GET | `/api/v1/advisor/conversations` | The user's conversations, most recent first |
+| GET | `/api/v1/advisor/conversations/{id}` | One conversation with its messages |
+| PATCH | `/api/v1/advisor/conversations/{id}` | Rename (`title`) |
+| DELETE | `/api/v1/advisor/conversations/{id}` | Delete one conversation |
+| DELETE | `/api/v1/advisor/conversations` | Delete the whole history |
+
+Every query is filtered by the user id from the verified token: another user's
+conversation answers 404, including when it is passed as `conversation_id`.
+
+In the app, the assistant shows the history in a side panel (grouped by date, with
+search, rename and delete) that can be hidden; on phones it opens as a drawer. The
+account button at the bottom of the sidebar (top right on phones) opens a menu with
+the profile, settings, history and logout. The settings page saves immediately:
+history on/off, history panel, automatic read-aloud, default farm for the assistant,
+interface language, and "delete all history".
 
 ## Tests
 

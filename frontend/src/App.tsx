@@ -9,6 +9,7 @@ import { DiseasePage } from "./pages/DiseasePage";
 import { FarmFormPage } from "./pages/FarmFormPage";
 import { FarmPage } from "./pages/FarmPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { SettingsPage } from "./pages/SettingsPage";
 
 export function App() {
   const { user, ready } = useAuth();
@@ -24,6 +25,7 @@ export function App() {
         <Route path="assistant" element={<AssistantPage />} />
         <Route path="disease" element={<DiseasePage />} />
         <Route path="profile" element={<ProfilePage />} />
+        <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

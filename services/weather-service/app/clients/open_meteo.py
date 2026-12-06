@@ -37,7 +37,8 @@ _CURRENT = {
     "wind_speed_10m": "wind_speed_kmh",
     "weather_code": "weather_code",
 }
-_HOURLY = ("temperature_2m", "relative_humidity_2m")
+_HOURLY = ("temperature_2m", "relative_humidity_2m", "wind_speed_10m", "precipitation",
+           "precipitation_probability")
 
 # WMO weather interpretation codes, as documented by Open-Meteo.
 WMO_CODES: dict[int, str] = {
@@ -67,6 +68,9 @@ class HourlySeries:
     time: list[datetime] = field(default_factory=list)
     temperature_c: list[float | None] = field(default_factory=list)
     relative_humidity_pct: list[float | None] = field(default_factory=list)
+    wind_speed_kmh: list[float | None] = field(default_factory=list)  # at 10 m
+    precipitation_mm: list[float | None] = field(default_factory=list)
+    precipitation_probability_pct: list[float | None] = field(default_factory=list)
 
 
 @dataclass
@@ -183,6 +187,10 @@ class OpenMeteoClient:
                     time=[datetime.fromisoformat(t) for t in h["time"]],
                     temperature_c=h["temperature_2m"],
                     relative_humidity_pct=h["relative_humidity_2m"],
+                    wind_speed_kmh=h.get("wind_speed_10m") or [None] * len(h["time"]),
+                    precipitation_mm=h.get("precipitation") or [None] * len(h["time"]),
+                    precipitation_probability_pct=(h.get("precipitation_probability")
+                                                   or [None] * len(h["time"])),
                 )
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             logger.error("Unexpected Open-Meteo payload: %s", exc)

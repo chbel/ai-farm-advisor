@@ -9,8 +9,29 @@ export interface User {
   full_name: string;
   role: "farmer" | "technician" | "consultant" | "admin";
   preferred_language: Language;
+  preferences: Preferences;
   is_active: boolean;
   created_at: string;
+}
+
+/** Settings stored with the account (Identity Service). */
+export interface Preferences {
+  save_chat_history: boolean;
+  show_history_panel: boolean;
+  auto_read_aloud: boolean;
+  default_farm_id: number | null;
+}
+
+export interface ConversationSummary {
+  id: number;
+  title: string;
+  farm_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ConversationDetail extends ConversationSummary {
+  messages: { id: number; role: "user" | "assistant"; content: string; answer: AdvisorAnswer | null; created_at: string }[];
 }
 
 export interface TokenResponse {
@@ -110,6 +131,7 @@ export interface FarmWeather {
     temperature_c: number | null;
     relative_humidity_pct: number | null;
     wind_speed_kmh: number | null;
+    weather_code: number | null;
     weather_description: string | null;
   };
   daily: DailyWeather[];
@@ -196,9 +218,39 @@ export interface AdvisorAnswer {
   llm: { provider: string; model: string } | null;
   limitations: string[];
   disclaimer: string;
+  conversation_id?: number | null;
 }
 
 export interface ChatTurn {
   role: "user" | "assistant";
   content: string;
+}
+
+export type PlanPriority = "urgent" | "this_week" | "info";
+export type PlanActionKind =
+  | "weather_alert" | "disease_risk" | "pest_risk" | "spray_window" | "no_spray_window"
+  | "irrigate" | "no_irrigation_needed" | "update_stage";
+
+export interface PlanAction {
+  id: string;
+  kind: PlanActionKind;
+  priority: PlanPriority;
+  topic: string | null;
+  date: string | null;
+  dates: string[];
+  field: string | null;
+  crop: CropType | null;
+  params: Record<string, number | string | boolean | null>;
+  rule: string | null;
+  source: string | null;
+}
+
+export interface FarmPlan {
+  farm_id: number;
+  farm_name: string;
+  generated_on: string;
+  summary: Record<PlanPriority, number>;
+  actions: PlanAction[];
+  unavailable: string[];
+  disclaimer: string;
 }

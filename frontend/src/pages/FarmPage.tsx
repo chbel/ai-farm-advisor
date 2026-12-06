@@ -1,8 +1,10 @@
+import { Droplets, MessageCircle } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { get, post } from "../api/client";
 import type { Activity, Catalog, Crop, CropType, Farm, Field as FieldT, FieldRecommendation, Page } from "../api/types";
 import { Badge, Card, ErrorBox, Field, Spinner, Stat, num } from "../components/ui";
+import { ActionPlan } from "../components/ActionPlan";
 import { WeatherPanel } from "../components/WeatherPanel";
 import { useAsync } from "../hooks/useAsync";
 import { useI18n } from "../i18n";
@@ -32,7 +34,7 @@ export function FarmPage() {
             {farm.data.total_area_ha ? ` · ${num(farm.data.total_area_ha, 1, locale)} ${t("hectares")}` : ""}
           </p>
         </div>
-        <Link className="btn" to={`/assistant?farm=${id}`}>💬 {t("askAboutFarm")}</Link>
+        <Link className="btn" to={`/assistant?farm=${id}`}><MessageCircle size={18} aria-hidden /> {t("askAboutFarm")}</Link>
       </div>
 
       <div className="grid-2">
@@ -54,7 +56,10 @@ export function FarmPage() {
           </Card>
           <Journal farmId={id} catalog={catalog.data} fields={fields.data ?? []} />
         </div>
-        <WeatherPanel farmId={id} />
+        <div className="stack">
+          <ActionPlan farmId={id} />
+          <WeatherPanel farmId={id} />
+        </div>
       </div>
     </div>
   );
@@ -148,7 +153,7 @@ function FieldCard({ farmId, field, catalog }: { farmId: number; field: FieldT; 
       {field.irrigation_method !== "rainfed" && (crops.data?.length ?? 0) > 0 && (
         <div className="irrigation">
           <button className="btn btn-small btn-primary" onClick={computeIrrigation} disabled={irrigationBusy}>
-            💧 {irrigationBusy ? t("loading") : t("computeIrrigation")}
+            <Droplets size={18} aria-hidden /> {irrigationBusy ? t("loading") : t("computeIrrigation")}
           </button>
           {irrigationError ? <ErrorBox error={irrigationError} /> : null}
           {irrigation?.recommendations.map(({ crop_id, result }) => (
@@ -250,7 +255,7 @@ function CropRow({ base, crop, catalog, onChange }: { base: string; crop: Crop; 
         <p className="muted small">
           {crop.growth_stage ? label("stage", crop.growth_stage) : t("noStage")}
           {crop.days_since_planting !== null && ` · ${num(crop.days_since_planting, 0, locale)} ${t("daysSincePlanting")}`}
-          {crop.plant_count ? ` · ${num(crop.plant_count, 0, locale)} 🌳` : ""}
+          {crop.plant_count ? ` · ${num(crop.plant_count, 0, locale)} ${t("plantsShort")}` : ""}
         </p>
       </div>
       {catalog && crop.status === "active" && (

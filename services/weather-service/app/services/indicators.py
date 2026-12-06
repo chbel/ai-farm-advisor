@@ -15,11 +15,22 @@ Sources:
   criterion for Phytophthora infestans: two consecutive days, each with a
   minimum temperature >= 10 °C and at least 11 hours with relative humidity
   >= 90 %.
+- Olive leaf spot (peacock spot, Venturia oleaginea): conidia germinate from
+  3 to 25 °C when free water is present, optimally at 16-21 °C, and start to
+  germinate after about 6 hours in optimal conditions ("Olive leaf spot
+  caused by Venturia oleaginea: an updated review", Frontiers in Plant
+  Science, 2022, section 3).
+- Olive fly (Bactrocera oleae): optimal temperatures for infestation are
+  about 22-29 °C ("Utilizing Olive Fly Ecology Towards Sustainable Pest
+  Management", Biology, 2025, sections 2 and 4).
+- Spraying: FAO (2013, Plant Production and Protection Paper 217, p. 495)
+  advises not to spray in strong wind, to avoid drift. The numeric limits
+  used for spray windows are configurable defaults.
 """
 
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, timedelta
 
 from app.clients.open_meteo import HourlySeries
 from app.schemas.weather import (
@@ -30,6 +41,8 @@ from app.schemas.weather import (
     RiskAlert,
     RiskLevel,
     RiskType,
+    SprayWindow,
+    SprayWindows,
 )
 
 DEFAULT_BASE_TEMPERATURE_C = 10.0
@@ -49,6 +62,26 @@ class Thresholds:
     smith_min_temp_c: float = 10.0
     smith_humid_hours: int = 11
     smith_rh_pct: float = 90.0
+    # Olive leaf spot: hours with rain or RH >= wet_rh_pct count as wet (leaf wetness proxy).
+    wet_rh_pct: float = 90.0
+    leaf_spot_min_wet_hours: int = 6
+    leaf_spot_min_c: float = 3.0
+    leaf_spot_max_c: float = 25.0
+    leaf_spot_optimal_min_c: float = 16.0
+    leaf_spot_optimal_max_c: float = 21.0
+    # Olive fly: daily mean temperature range favourable to infestation.
+    olive_fly_min_c: float = 22.0
+    olive_fly_max_c: float = 29.0
+    olive_fly_min_days: int = 2
+    # Spray windows (configurable defaults).
+    spray_max_wind_kmh: float = 15.0
+    spray_max_temp_c: float = 28.0
+    spray_min_temp_c: float = 5.0
+    spray_rain_free_hours_after: int = 6
+    spray_max_rain_probability_pct: float = 40.0
+    spray_first_hour: int = 6
+    spray_last_hour: int = 19
+    spray_min_window_hours: int = 2
 
 
 THRESHOLDS = Thresholds()
@@ -210,4 +243,156 @@ def risk_alerts(
                       "favourable conditions only, not presence of the disease.",
             ))
 
+    if hourly is not None:
+        alerts += leaf_spot_alerts(hourly, t)
+    fly = olive_fly_alert(days, t)
+    if fly is not None:
+        alerts.append(fly)
+
     return sorted(alerts, key=lambda a: (a.date, a.type.value))
+
+
+# --------------------------------------------------------------- olive leaf spot
+
+def _hours_by_day(hourly: HourlySeries) -> dict[date, list[int]]:
+    by_day: dict[date, list[int]] = defaultdict(list)
+    for i, moment in enumerate(hourly.time):
+        by_day[moment.date()].append(i)
+    return by_day
+
+
+def _value(series: list[float | None], i: int) -> float | None:
+    return series[i] if i < len(series) else None
+
+
+def leaf_spot_days(hourly: HourlySeries, t: Thresholds = THRESHOLDS) -> list[tuple[date, float, int]]:
+    """Days favourable to olive leaf spot infection: (date, mean wet-hour temperature, wet hours)."""
+
+    found = []
+    for day, hours in sorted(_hours_by_day(hourly).items()):
+        if len(hours) < 24:  # incomplete day: do not guess
+            continue
+        wet_temps = []
+        for i in hours:
+            temp, rh = _value(hourly.temperature_c, i), _value(hourly.relative_humidity_pct, i)
+            rain = _value(hourly.precipitation_mm, i) or 0.0
+            if temp is not None and (rain > 0 or (rh is not None and rh >= t.wet_rh_pct)):
+                wet_temps.append(temp)
+        if len(wet_temps) < t.leaf_spot_min_wet_hours:
+            continue
+        mean = sum(wet_temps) / len(wet_temps)
+        if t.leaf_spot_min_c <= mean <= t.leaf_spot_max_c:
+            found.append((day, round(mean, 1), len(wet_temps)))
+    return found
+
+
+def leaf_spot_alerts(hourly: HourlySeries, t: Thresholds = THRESHOLDS) -> list[RiskAlert]:
+    alerts = []
+    for day, mean, wet_hours in leaf_spot_days(hourly, t):
+        optimal = t.leaf_spot_optimal_min_c <= mean <= t.leaf_spot_optimal_max_c
+        alerts.append(RiskAlert(
+            type=RiskType.PEACOCK_SPOT_CONDITIONS,
+            level=RiskLevel.HIGH if optimal else RiskLevel.MODERATE,
+            date=day,
+            crops=["olive"],
+            message=(f"{wet_hours} wet hours at about {mean:g} °C: conditions favour olive leaf "
+                     "spot (peacock spot) infection. Inspect young leaves; protection works "
+                     "only before infection."),
+            rule=(f">= {t.leaf_spot_min_wet_hours} h with rain or RH >= {t.wet_rh_pct:g} % and a mean "
+                  f"temperature during those hours of {t.leaf_spot_min_c:g}-{t.leaf_spot_max_c:g} °C "
+                  f"(high risk at {t.leaf_spot_optimal_min_c:g}-{t.leaf_spot_optimal_max_c:g} °C)"),
+            basis=("Venturia oleaginea conidia germinate at 3-25 °C with free water, optimally "
+                   "16-21 °C, after about 6 h (olive leaf spot review, Frontiers in Plant Science, "
+                   "2022). High humidity is used as a proxy for leaf wetness, which is not measured."),
+        ))
+    return alerts
+
+
+# ------------------------------------------------------------------- olive fly
+
+def olive_fly_alert(days: list[DailyWeather], t: Thresholds = THRESHOLDS) -> RiskAlert | None:
+    """One alert for the period when enough days have mean temperatures favourable to the olive fly."""
+
+    favourable = [
+        d.date for d in days
+        if d.temperature_min_c is not None and d.temperature_max_c is not None
+        and t.olive_fly_min_c <= (d.temperature_min_c + d.temperature_max_c) / 2 <= t.olive_fly_max_c
+    ]
+    if len(favourable) < t.olive_fly_min_days:
+        return None
+    return RiskAlert(
+        type=RiskType.OLIVE_FLY_CONDITIONS,
+        level=RiskLevel.MODERATE,
+        date=favourable[0],
+        crops=["olive"],
+        message=(f"{len(favourable)} day(s) with temperatures favourable to the olive fly. "
+                 "If olives are on the trees, check traps and fruit for stings."),
+        rule=(f">= {t.olive_fly_min_days} days with a daily mean temperature of "
+              f"{t.olive_fly_min_c:g}-{t.olive_fly_max_c:g} °C"),
+        basis=("Optimal temperatures for olive fly infestation are about 22-29 °C (olive fly "
+               "ecology review, Biology, 2025). Relevant only when fruit is present; trap "
+               "counts decide treatment."),
+    )
+
+
+# ---------------------------------------------------------------- spray windows
+
+def spray_windows(hourly: HourlySeries | None, now: datetime | None = None,
+                  t: Thresholds = THRESHOLDS, horizon_days: int = 3) -> SprayWindows | None:
+    """Daytime periods with low wind, moderate temperature and no rain soon after."""
+
+    if hourly is None or not hourly.time:
+        return None
+    start = now or hourly.time[0]
+    end = start + timedelta(days=horizon_days)
+
+    def rainy(i: int) -> bool:
+        rain = _value(hourly.precipitation_mm, i)
+        prob = _value(hourly.precipitation_probability_pct, i)
+        return (rain is not None and rain >= 0.2) or (prob is not None and prob > t.spray_max_rain_probability_pct)
+
+    def suitable(i: int) -> bool:
+        moment = hourly.time[i]
+        if not (start <= moment < end and t.spray_first_hour <= moment.hour <= t.spray_last_hour):
+            return False
+        wind, temp = _value(hourly.wind_speed_kmh, i), _value(hourly.temperature_c, i)
+        if wind is None or temp is None or wind > t.spray_max_wind_kmh:
+            return False
+        if not (t.spray_min_temp_c <= temp <= t.spray_max_temp_c):
+            return False
+        after = range(i, min(i + 1 + t.spray_rain_free_hours_after, len(hourly.time)))
+        return not any(rainy(j) for j in after)
+
+    windows: list[SprayWindow] = []
+    run: list[int] = []
+
+    def close_run() -> None:
+        if len(run) >= t.spray_min_window_hours:
+            windows.append(SprayWindow(
+                start=hourly.time[run[0]],
+                end=hourly.time[run[-1]] + timedelta(hours=1),
+                hours=len(run),
+                max_wind_kmh=max(_value(hourly.wind_speed_kmh, i) or 0 for i in run),
+                max_temperature_c=max(_value(hourly.temperature_c, i) or 0 for i in run),
+            ))
+        run.clear()
+
+    for i in range(len(hourly.time)):
+        if suitable(i) and (not run or hourly.time[i] - hourly.time[run[-1]] == timedelta(hours=1)):
+            run.append(i)
+        else:
+            close_run()
+            if suitable(i):
+                run.append(i)
+    close_run()
+
+    return SprayWindows(
+        windows=windows,
+        rule=(f"{t.spray_first_hour:02d}:00-{t.spray_last_hour + 1:02d}:00, wind <= "
+              f"{t.spray_max_wind_kmh:g} km/h, {t.spray_min_temp_c:g}-{t.spray_max_temp_c:g} °C, "
+              f"no rain (>= 0.2 mm or probability > {t.spray_max_rain_probability_pct:g} %) "
+              f"during the next {t.spray_rain_free_hours_after} h, at least "
+              f"{t.spray_min_window_hours} h in a row"),
+        basis=("FAO (2013, PPP 217, p. 495): do not spray in strong wind, to avoid drift. "
+               "Numeric limits are configurable defaults; always follow the product label."),
+    )

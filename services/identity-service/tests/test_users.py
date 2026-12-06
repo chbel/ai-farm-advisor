@@ -24,6 +24,50 @@ async def test_update_my_profile_changes_only_sent_fields(client, register, logi
     assert response.json()["full_name"] == "Test Farmer"
 
 
+async def test_new_accounts_get_default_settings(client, register, login):
+    await register()
+    headers = await login()
+
+    prefs = (await client.get("/users/me", headers=headers)).json()["preferences"]
+
+    assert prefs == {"save_chat_history": True, "show_history_panel": True,
+                     "auto_read_aloud": False, "default_farm_id": None}
+
+
+async def test_settings_are_merged_and_persisted(client, register, login):
+    await register()
+    headers = await login()
+
+    await client.patch("/users/me", json={"preferences": {"auto_read_aloud": True, "default_farm_id": 7}},
+                       headers=headers)
+    response = await client.patch("/users/me", json={"preferences": {"save_chat_history": False}},
+                                  headers=headers)
+
+    assert response.status_code == 200
+    prefs = (await client.get("/users/me", headers=headers)).json()["preferences"]
+    assert prefs["auto_read_aloud"] is True and prefs["default_farm_id"] == 7
+    assert prefs["save_chat_history"] is False and prefs["show_history_panel"] is True
+
+
+async def test_default_farm_can_be_cleared(client, register, login):
+    await register()
+    headers = await login()
+    await client.patch("/users/me", json={"preferences": {"default_farm_id": 7}}, headers=headers)
+
+    response = await client.patch("/users/me", json={"preferences": {"default_farm_id": None}}, headers=headers)
+
+    assert response.json()["preferences"]["default_farm_id"] is None
+
+
+async def test_unknown_or_invalid_settings_are_rejected(client, register, login):
+    await register()
+    headers = await login()
+
+    for prefs in ({"theme": "dark"}, {"default_farm_id": 0}, {"auto_read_aloud": "maybe"}):
+        response = await client.patch("/users/me", json={"preferences": prefs}, headers=headers)
+        assert response.status_code == 422, prefs
+
+
 async def test_user_cannot_change_own_role_via_profile(client, register, login):
     await register()
     headers = await login()

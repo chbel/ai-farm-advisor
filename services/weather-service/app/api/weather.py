@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Annotated
 
 import httpx
@@ -65,6 +65,11 @@ async def _forecast(http: httpx.AsyncClient, cache: TTLCache, lat: float, lon: f
         )
     except ProviderError as exc:
         raise _provider_http_error(exc)
+
+
+def _local_now(data: WeatherData) -> datetime | None:
+    """Current time at the location, as a naive local datetime like the hourly series."""
+    return data.current.observed_at.replace(tzinfo=None) if data.current else None
 
 
 def _provider_http_error(exc: ProviderError) -> HTTPException:
@@ -192,5 +197,6 @@ async def farm_weather(
         daily=daily,
         summary=indicators.summarize(daily, base_temperature),
         alerts=indicators.risk_alerts(data.daily, data.hourly),
+        spray_windows=indicators.spray_windows(data.hourly, now=_local_now(data)),
         source=FORECAST_SOURCE,
     )

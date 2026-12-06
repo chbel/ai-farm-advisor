@@ -34,11 +34,38 @@ class UserLogin(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class UserPreferences(BaseModel):
+    """App settings stored with the account, so they follow the user on every device."""
+
+    save_chat_history: bool = Field(
+        default=True, description="Keep assistant conversations so they can be reopened later.")
+    show_history_panel: bool = Field(
+        default=True, description="Show the conversation list next to the assistant.")
+    auto_read_aloud: bool = Field(
+        default=False, description="Read each new assistant answer aloud.")
+    default_farm_id: int | None = Field(
+        default=None, gt=0, description="Farm used by default as assistant context.")
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class UserPreferencesUpdate(BaseModel):
+    """Partial change: only the settings that are sent are modified."""
+
+    save_chat_history: bool | None = None
+    show_history_panel: bool | None = None
+    auto_read_aloud: bool | None = None
+    default_farm_id: int | None = Field(default=None, gt=0)
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class UserUpdate(BaseModel):
     """Fields a user may change on their own profile (all optional)."""
 
     full_name: str | None = Field(default=None, min_length=2, max_length=150)
     preferred_language: Language | None = None
+    preferences: UserPreferencesUpdate | None = None
 
     @field_validator("full_name")
     @classmethod
@@ -66,6 +93,7 @@ class UserResponse(BaseModel):
     full_name: str
     role: UserRole
     preferred_language: Language
+    preferences: UserPreferences
     is_active: bool
     created_at: datetime
     updated_at: datetime

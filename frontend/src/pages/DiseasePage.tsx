@@ -1,3 +1,4 @@
+import { Camera, MessageCircle } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { post } from "../api/client";
@@ -18,7 +19,10 @@ export function DiseasePage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!file) return setPreview(null);
+    if (!file) {
+      setPreview(null);
+      return;
+    }
     const url = URL.createObjectURL(file);
     setPreview(url);
     return () => URL.revokeObjectURL(url);
@@ -62,7 +66,13 @@ export function DiseasePage() {
           <label className="upload">
             <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment"
               onChange={(e) => { setFile(e.target.files?.[0] ?? null); setResult(null); }} />
-            {preview ? <img src={preview} alt="" /> : <span>📷 {t("choosePhoto")}</span>}
+            {preview ? <img src={preview} alt="" /> : (
+              <span className="upload-empty">
+                <span className="upload-icon"><Camera size={30} aria-hidden /></span>
+                <strong>{t("dropPhoto")}</strong>
+                <small>{t("dropHint")}</small>
+              </span>
+            )}
           </label>
           {error ? <ErrorBox error={error} /> : null}
           <button className="btn btn-primary btn-block" disabled={!file || busy || crop === "olive"}>
@@ -99,7 +109,7 @@ export function DiseasePage() {
           )}
           <p className="alert alert-info small">{result.disclaimer}</p>
           <button className="btn" onClick={() => navigate("/assistant", { state: { disease: result } })}>
-            💬 {t("askAdvisorAboutResult")}
+            <MessageCircle size={18} aria-hidden /> {t("askAdvisorAboutResult")}
           </button>
         </Card>
       )}
